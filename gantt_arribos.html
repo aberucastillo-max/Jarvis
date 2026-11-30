@@ -49,12 +49,12 @@
   .th-filter.active { border-color: #00d26a !important; }
   select.th-filter { max-width: 150px; text-overflow: ellipsis; }
   thead.sticky-head th { position: sticky; top: 0; z-index: 2; }
-  .nav-pill { color: #8c8c8c; }
-  .nav-pill.active { background: #ececec; color: #121212; }
-  .nav-pill:not(.active):hover { color: #ededed; }
-  .bnav-item { color: #6e6e6e; }
-  .bnav-item.active { color: #00d26a; }
-  .bnav-item.active .bnav-ico { background: #13261b; }
+  .nav-pill { color: #00d26a; border: 1px solid rgba(0,210,106,.35); }
+  .nav-pill.active { background: #00d26a; color: #0d0d0d; border-color: #00d26a; box-shadow: 0 0 14px rgba(0,210,106,.45); font-weight: 600; }
+  .nav-pill:not(.active):hover { background: rgba(0,210,106,.12); color: #3ee88a; }
+  .bnav-item { color: #00a855; }
+  .bnav-item.active { color: #00d26a; font-weight: 600; }
+  .bnav-item.active .bnav-ico { background: #00d26a; color: #0d0d0d; box-shadow: 0 0 14px rgba(0,210,106,.45); }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>

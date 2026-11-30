@@ -49,12 +49,12 @@
   .th-filter.active { border-color: #00d26a !important; }
   select.th-filter { max-width: 150px; text-overflow: ellipsis; }
   thead.sticky-head th { position: sticky; top: 0; z-index: 2; }
-  .nav-pill { color: #8c8c8c; }
-  .nav-pill.active { background: #ececec; color: #121212; }
-  .nav-pill:not(.active):hover { color: #ededed; }
-  .bnav-item { color: #6e6e6e; }
-  .bnav-item.active { color: #00d26a; }
-  .bnav-item.active .bnav-ico { background: #13261b; }
+  .nav-pill { color: #00d26a; border: 1px solid rgba(0,210,106,.35); }
+  .nav-pill.active { background: #00d26a; color: #0d0d0d; border-color: #00d26a; box-shadow: 0 0 14px rgba(0,210,106,.45); font-weight: 600; }
+  .nav-pill:not(.active):hover { background: rgba(0,210,106,.12); color: #3ee88a; }
+  .bnav-item { color: #00a855; }
+  .bnav-item.active { color: #00d26a; font-weight: 600; }
+  .bnav-item.active .bnav-ico { background: #00d26a; color: #0d0d0d; box-shadow: 0 0 14px rgba(0,210,106,.45); }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -2397,8 +2397,155 @@ function jvClienteEstado(nombre) {
   return t.join(' ');
 }
 
+
+// ---------- Búsqueda de RO por número ----------
+// El dictado puede traer "54 34 5" o "54345": se prueba el número completo y cada número suelto.
+// Número de RO tal como lo entiende Jarvis: une los grupos de dígitos separados por espacios, comas,
+// puntos o guiones ("54 67 8", "546 78", "54 678", "54,678" → 54678)
+function jvNumerosRO(q) {
+  const out = [];
+  const tras = q.match(/\bro\b[^\d]{0,20}(\d+(?:[\s.,-]+\d+)*)/);
+  if (tras) out.push(tras[1].replace(/\D/g, ''));
+  (q.match(/\d+(?:[\s.,-]+\d+)*/g) || []).forEach(run => out.push(run.replace(/\D/g, '')));
+  return out.filter((d, i, a) => d.length >= 3 && a.indexOf(d) === i);
+}
+function jvBuscarRO(q) {
+  // Solo coincidencia EXACTA del número de RO (sin parecidos)
+  const dig = r => String(r.ro).replace(/\D/g, '');
+  for (const c of jvNumerosRO(q)) {
+    const ex = DATA.filter(r => dig(r) === c);
+    if (ex.length) return ex;
+  }
+  return [];
+}
+
+// ---------- Búsqueda de cliente por nombre (palabras clave; variantes del mismo cliente se unen) ----------
+const JV_STOP = new Set(['sac', 'saa', 'sa', 'srl', 'eirl', 'del', 'de', 'la', 'las', 'los', 'el', 'y', 'e', 'peru', 'sociedad', 'anonima', 'cerrada', 'empresa', 'comercial', 'grupo', 'import', 'importaciones', 'distribuidora', 'corporacion', 'inversiones', 'industrial', 'servicios', 'cia', 'compania']);
+const jvPalabras = t => jvNorm(t).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !JV_STOP.has(w));
+function jvBuscarCliente(q) {
+  const qw = new Set(jvNorm(q).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/));
+  const qk = normKey(q);
+  const porClave = new Map();   // una entrada por cliente (empresaKey), prefiriendo el nombre de la BD
+  [...CLIENTES.map(c => c.empresa), ...DATA.map(r => r.consignatario)].filter(Boolean).forEach(n => { const k = empresaKey(n); if (k && !porClave.has(k)) porClave.set(k, n); });
+  const puntajes = [...porClave.entries()].map(([k, n]) => {
+    const ws = jvPalabras(n);
+    const hit = ws.filter(w => qw.has(w));
+    let p = 0;
+    if (k.length >= 5 && qk.includes(k)) p = 100;                                    // nombre completo
+    else if (ws.length && hit.length === ws.length) p = 50 + hit.length;              // todas sus palabras clave
+    else if (hit.length >= 2) p = 20 + hit.length;                                    // dos o más palabras
+    else if (hit.length === 1 && hit[0].length >= 5) p = 10;                          // una palabra distintiva
+    return { n, p };
+  }).filter(x => x.p > 0).sort((a, b) => b.p - a.p);
+  if (!puntajes.length) return [];
+  return puntajes.filter(x => x.p === puntajes[0].p).map(x => x.n);
+}
+
+// ---------- Detalle de un RO: resumen o el dato que se pregunte ----------
+const JV_CAMPOS_RO = [
+  [/(naviera|linea)/, r => `La naviera del ${jvRO(r.ro)} es ${r.naviera || 'desconocida: no está registrada'}.`],
+  [/(ruta|origen|destino)/, r => `La ruta del ${jvRO(r.ro)} es ${r.ruta || 'sin registrar'}.`],
+  [/(broker|agente de aduana)/, r => `El broker del ${jvRO(r.ro)} es ${r.broker || 'sin registrar'}${r.comisionBrokerTexto ? `, con comisión ${r.comisionBrokerTexto}` : ''}.`],
+  [/(agente|coload)/, r => `El agente o coload del ${jvRO(r.ro)} es ${r.agente || 'sin registrar'}.`],
+  [/(cantidad|contenedor|carga|volumen|peso)/, r => `La carga del ${jvRO(r.ro)} es ${r.cantidad || 'sin registrar'}${r.servicio ? `, servicio ${r.servicio}` : ''}.`],
+  [/(servicio)/, r => `El servicio del ${jvRO(r.ro)} es ${r.servicio || 'sin registrar'}.`],
+  [/(referencia|\bref\b|proveedor)/, r => `La referencia del ${jvRO(r.ro)} es ${r.ref || 'sin registrar'}.`],
+  [/(seguro|prima)/, r => `Seguro del ${jvRO(r.ro)}: ${r.seguroAplica === 'NO' ? 'no aplica' : seguroLabel(r) ? seguroLabel(r).toLowerCase() : 'sin definir'}${Number(r.seguroPrima) ? `, prima ${jvUsd(r.seguroPrima)}` : ''}.`],
+  [/(observ|nota|comentario)/, r => r.observacion ? `Observación del ${jvRO(r.ro)}: ${r.observacion}.` : `El ${jvRO(r.ro)} no tiene observaciones.`],
+  [/(profit|margen|ganancia)/, r => `El profit del ${jvRO(r.ro)} es ${Number(r.profit) ? jvUsd(r.profit) : 'sin registrar'}.`],
+  [/(comision|cobr|pag)/, r => jvRoCobro(r)],
+  [/(\beta\b|llega|arribo|\betd\b|zarpe|sale|fecha)/, r => `${jvRO(r.ro)}: zarpe ${r.etd ? 'el ' + jvFecha(r.etd) : 'sin confirmar'}, arribo ${r.eta ? 'el ' + jvFecha(r.eta) : 'sin confirmar'}.${jvEtaCuando(r)}`],
+  [/(cliente|consignatario|de quien|empresa)/, r => `El ${jvRO(r.ro)} es de ${r.consignatario || 'un cliente sin registrar'}.`],
+  [/(cierre|cerro|validez)/, r => `${jvRO(r.ro)}: cierre ${r.cierre ? 'el ' + jvFecha(r.cierre) : 'sin fecha'}${r.validez ? `, validez hasta el ${jvFecha(r.validez)}` : ''}. Estado: ${String(r.estado || '').toLowerCase()}.`],
+];
+function jvEtaCuando(r) {
+  const d = parseDate(r.eta); if (!d) return '';
+  const n = Math.round((d - hoy()) / 864e5);
+  return n > 1 ? ` Llega en ${n} días.` : n === 1 ? ' Llega mañana.' : n === 0 ? ' Llega hoy.' : ` Arribó hace ${-n} días.`;
+}
+function jvRoCobro(r) {
+  const c = cobroInfo(r);
+  if (c.estado === 'SIN COMISIÓN') return `El ${jvRO(r.ro)} no tiene comisión registrada.`;
+  const partes = [];
+  if (c.propia.com) partes.push(`propia ${jvUsd(c.propia.com)}, cobrado ${jvUsd(c.propia.cob)}`);
+  if (c.broker.com) partes.push(`broker ${jvUsd(c.broker.com)}${c.broker.igv ? ' más IGV' : ''}, cobrado ${jvUsd(c.broker.cob)}`);
+  const estado = c.estado === 'COBRADA' ? 'Todo cobrado.' : c.cobrable ? `El cliente pagó el ${jvFecha(r.fechaPagoCliente)}: falta cobrar ${jvUsd(c.saldo)}.`
+    : c.diasSinPago > 0 ? `La carga arribó hace ${c.diasSinPago} días y el cliente aún no paga el servicio.` : 'Aún esperando el pago del cliente.';
+  return `Comisiones del ${jvRO(r.ro)}: ${partes.join('; ')}. ${estado}`;
+}
+// Novedades importantes del RO
+function jvRoAvisos(r) {
+  const a = [], c = cobroInfo(r), f = faltantes(r);
+  if (r.estado === 'ABIERTA' && (!parseDate(r.etd) || !parseDate(r.eta))) a.push(`falta confirmar ${!parseDate(r.etd) && !parseDate(r.eta) ? 'ETD y ETA' : !parseDate(r.etd) ? 'el ETD' : 'la ETA'}`);
+  if (c.cobrable) a.push(`hay ${jvUsd(c.saldo)} de comisión por cobrar`);
+  if (c.diasSinPago > 0) a.push(`el cliente no paga desde hace ${c.diasSinPago} días`);
+  if (seguroPendiente(r)) a.push('el seguro está por gestionar');
+  const otros = f.obligatorios.filter(k => k !== 'etd' && k !== 'eta');   // ETD/ETA ya se avisan arriba
+  if (otros.length) a.push(`faltan datos: ${otros.map(k => LABELS[k].toLowerCase()).join(', ')}`);
+  (r.alertas || []).forEach(x => a.push(x));
+  let prev = null; try { prev = (JSON.parse(localStorage.getItem(JV_SNAP) || 'null') || {})[r.ro]; } catch (e) {}
+  if (prev && prev.eta && r.eta && prev.eta !== r.eta) a.push(`la ETA cambió: antes ${jvFecha(prev.eta)}, ahora ${jvFecha(r.eta)}`);
+  return a;
+}
+function jvRoDetalle(r, q) {
+  const preguntaDato = q.replace(/\b(ro|r o)\b/g, '').replace(/[\d\s]+/g, ' ');
+  for (const [re, f] of JV_CAMPOS_RO) if (re.test(preguntaDato)) return f(r);
+  // Resumen del RO: cliente, fechas, estado y novedades
+  const t = [`${jvRO(r.ro)} es de ${r.consignatario || 'un cliente sin registrar'}, ruta ${r.ruta || 'sin registrar'}${r.servicio ? ', ' + r.servicio : ''}${r.naviera ? ', naviera ' + r.naviera : ''}.`];
+  t.push(`Zarpe ${r.etd ? 'el ' + jvFecha(r.etd) : 'sin confirmar'} y arribo ${r.eta ? 'el ' + jvFecha(r.eta) : 'sin confirmar'}.${jvEtaCuando(r)}`);
+  t.push(`Estado: ${String(r.estado || '').toLowerCase()}, etapa ${etapa(r).toLowerCase()}.`);
+  const av = jvRoAvisos(r);
+  t.push(av.length ? `Importante: ${jvLista(av)}.` : 'Sin novedades importantes.');
+  if (r.observacion) t.push(`Observación: ${r.observacion}.`);
+  t.push('Puedes preguntarme por su naviera, broker, carga, seguro, comisión o cualquier otro dato.');
+  return t.join(' ');
+}
+
+// ---------- Cliente: RO abiertos, datos de la empresa, pagos y observaciones ----------
+function jvOpsCliente(nombre) { const k = empresaKey(nombre); return DATA.filter(r => r.consignatario && empresaKey(r.consignatario) === k); }
+function jvClienteAbiertos(nombre) {
+  const ab = jvOpsCliente(nombre).filter(r => r.estado !== 'CERRADA' && r.estado !== 'PERDIDA').sort((a, b) => (parseDate(a.eta) || 0) - (parseDate(b.eta) || 0));
+  if (!ab.length) return `${nombre} no tiene RO abiertos. Todo cerrado.`;
+  return `${nombre} tiene ${jvPlural(ab.length, 'RO abierto', 'RO abiertos')}: ${jvLista(ab.slice(0, 6).map(r => `${jvRO(r.ro)}, ${r.ruta || 'sin ruta'}, ${r.eta ? 'llega el ' + jvFecha(r.eta) : 'sin ETA'}`))}.`;
+}
+function jvClienteDatos(nombre, q) {
+  const c = CLIENTES.find(x => empresaKey(x.empresa) === empresaKey(nombre));
+  if (!c) return `${nombre} no está en la BD de clientes: solo lo conozco por sus RO. Puedes agregarlo desde la pestaña Clientes.`;
+  if (/(celular|telefono|numero|llamar)/.test(q)) return c.celular ? `El teléfono de ${c.empresa} es ${c.celular}.` : `${c.empresa} no tiene teléfono registrado.`;
+  if (/(correo|email|mail)/.test(q)) return c.correo ? `El correo de ${c.empresa} es ${c.correo}.` : `${c.empresa} no tiene correo registrado.`;
+  if (/(direccion|ubicad|donde)/.test(q)) return c.direccion ? `${c.empresa} está en ${c.direccion}${c.distrito ? ', ' + c.distrito : ''}.` : `${c.empresa} no tiene dirección registrada.`;
+  if (/(contacto|persona|quien)/.test(q)) return c.contacto ? `El contacto de ${c.empresa} es ${c.contacto}.` : `${c.empresa} no tiene contacto registrado.`;
+  if (/(gestion|seguimiento|llamada)/.test(q)) {
+    const g = (c.seguimiento || []).slice().sort((a, b) => b.semana - a.semana).slice(0, 3);
+    return g.length ? `Últimas gestiones con ${c.empresa}: ${jvLista(g.map(x => `semana ${x.semana}, ${x.nota}`))}.` : `No hay gestiones registradas con ${c.empresa}.`;
+  }
+  const t = [`${c.empresa}${c.estado ? ', ' + c.estado.toLowerCase() : ''}.`];
+  if (c.contacto) t.push(`Contacto: ${c.contacto}.`);
+  if (c.celular) t.push(`Teléfono: ${c.celular}.`);
+  if (c.correo) t.push(`Correo: ${c.correo}.`);
+  if (c.direccion) t.push(`Dirección: ${c.direccion}${c.distrito ? ', ' + c.distrito : ''}.`);
+  const g = (c.seguimiento || []).slice().sort((a, b) => b.semana - a.semana)[0];
+  if (g) t.push(`Última gestión, semana ${g.semana}: ${g.nota}.`);
+  return t.join(' ');
+}
+function jvClientePagos(nombre) {
+  const cs = jvOpsCliente(nombre).map(r => ({ r, c: cobroInfo(r) }));
+  const sinPago = cs.filter(x => x.c.diasSinPago > 0), porCobrar = cs.filter(x => x.c.cobrable), espera = cs.filter(x => x.c.estado === 'ESPERA PAGO CLIENTE' && !x.c.diasSinPago);
+  if (!sinPago.length && !porCobrar.length && !espera.length) return `${nombre} no tiene pagos pendientes. Cliente al día.`;
+  const t = [];
+  if (sinPago.length) t.push(`Pagos del servicio pendientes: ${jvLista(sinPago.map(x => `${jvRO(x.r.ro)}, arribó hace ${x.c.diasSinPago} días`))}.`);
+  if (porCobrar.length) t.push(`Ya pagó y falta cobrar comisión: ${jvLista(porCobrar.map(x => `${jvRO(x.r.ro)}, ${jvUsd(x.c.saldo)}`))}.`);
+  if (espera.length) t.push(`En tránsito, el pago vendrá después del arribo: ${jvLista(espera.slice(0, 4).map(x => jvRO(x.r.ro)))}.`);
+  return `${nombre}: ${t.join(' ')}`;
+}
+function jvClienteObs(nombre) {
+  const obs = jvOpsCliente(nombre).filter(r => r.observacion || (r.alertas || []).length);
+  if (!obs.length) return `Los RO de ${nombre} no tienen observaciones ni alertas.`;
+  return `Observaciones en los RO de ${nombre}: ${jvLista(obs.slice(0, 5).map(r => `${jvRO(r.ro)}, ${[r.observacion, ...(r.alertas || [])].filter(Boolean).join('; ')}`))}.`;
+}
+
 // ---- Interpretación de preguntas ----
-const JV_AYUDA = 'Puedes preguntarme: ranking de clientes del mes, del trimestre o del año; el estado de un cliente por su nombre; qué cobros tengo; quién no ha pagado; qué llega esta semana; qué se cerró esta semana; qué RO no tienen ETD o ETA; seguros por gestionar; datos faltantes; o un RO por su número. Y si quieres, te cuento un chiste.';
+const JV_AYUDA = 'Puedes preguntarme por un RO (por ejemplo: RO 54872, o su naviera, ETA, seguro o comisión); por un cliente (sus RO abiertos, sus datos, pagos pendientes u observaciones); ranking de clientes del mes, del trimestre o del año; el estado de un cliente por su nombre; qué cobros tengo; quién no ha pagado; qué llega esta semana; qué se cerró esta semana; qué RO no tienen ETD o ETA; seguros por gestionar; datos faltantes; o un RO por su número. Y si quieres, te cuento un chiste.';
 async function jvAsk(texto) {
   jvBubble(texto, 'user');
   const q = jvNorm(texto).replace(/^\s*(oye\s+)?jarvis[,\s]*/, '');
@@ -2415,17 +2562,20 @@ async function jvAsk(texto) {
     if (n) { await jvSay(n[2]); return n[1] === 'gantt' ? goTo(pageUrl('gantt')) : setView(n[1]); }
   }
   // Un RO por su número
-  const dig = q.replace(/\D/g, '');
-  if (dig.length >= 3) {
-    const hits = DATA.filter(r => { const d = String(r.ro).replace(/\D/g, ''); return d === dig || d.endsWith(dig) || dig.endsWith(d); });
-    if (hits.length === 1) return jvSay(jvRoInfo(hits[0]));
-    if (hits.length > 1) return jvSay(`Encontré ${hits.length} RO parecidos: ${jvLista(hits.slice(0, 4).map(r => jvRO(r.ro)))}. Dime el número completo.`);
-  }
+  const hitsRO = jvBuscarRO(q);
+  if (hitsRO.length === 1) return jvSay(jvRoDetalle(hitsRO[0], q));
+  if (hitsRO.length > 1) return jvSay(`Hay ${hitsRO.length} RO con ese mismo número: ${jvLista(hitsRO.map(r => `${jvRO(r.ro)} de ${r.consignatario}`))}. ¿Cuál de ellos?`);
+  const numRO = /\bro\b/.test(q) ? jvNumerosRO(q)[0] : null;
+  if (numRO) return jvSay(`Entendí el RO ${numRO} y no existe en la base. Revisa el número; solo respondo por RO exactos.`);
   // Un cliente por su nombre
-  const nombres = [...new Set([...CLIENTES.map(c => c.empresa), ...DATA.map(r => r.consignatario)].filter(Boolean))];
-  const qk = normKey(q);
-  const cli = nombres.filter(n => { const k = empresaKey(n); return k.length >= 4 && (qk.includes(k) || qk.includes(normKey(n.split(/\s+/)[0])) && normKey(n.split(/\s+/)[0]).length >= 4); });
-  if (cli.length === 1) return jvSay(jvClienteEstado(cli[0]));
+  const cli = jvBuscarCliente(q);
+  if (cli.length === 1) {
+    if (/(datos|contacto|celular|telefono|numero|correo|email|mail|direccion|donde|gestion|seguimiento|llamar)/.test(q)) return jvSay(jvClienteDatos(cli[0], q));
+    if (/(observ|nota|comentario|alerta)/.test(q)) return jvSay(jvClienteObs(cli[0]));
+    if (/(pag|deb|cobr|pendiente)/.test(q)) return jvSay(jvClientePagos(cli[0]));
+    if (/(abiert|activ|vigente|en curso|no cerrad|pendientes)/.test(q)) return jvSay(jvClienteAbiertos(cli[0]));
+    return jvSay(jvClienteEstado(cli[0]) + ' ' + jvClienteAbiertos(cli[0]));
+  }
   if (/(cobr|comision|plata|dinero|pago|pagar|deben)/.test(q)) return jvSay(jvCobros());
   if (/(\beta\b|arrib|lleg|zarp|embarque|naviera|proxim)/.test(q)) { const m = q.match(/(\d+)\s*dias/); return jvSay(jvEtas(m ? Number(m[1]) : 7)); }
   if (/segur/.test(q)) return jvSay(jvSeguro());
