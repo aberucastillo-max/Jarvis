@@ -79,6 +79,7 @@
       <button onclick="downloadExcel(DATA, 'control_oportunidades.xlsx')" class="hidden sm:inline-block text-sm bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-full border border-white/10">Descargar Excel</button>
       <button onclick="exportCSV()" class="hidden sm:inline-block text-sm bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-full border border-white/10">Exportar CSV</button>
       <button id="btnUsers" type="button" onclick="openUsers()" class="hidden text-sm bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-full border border-white/10">Usuarios</button>
+      <button id="btnAvisos" type="button" onclick="openNotif()" title="Notificaciones" class="hidden text-sm bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-full border border-white/10 flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Avisos</button>
       <div id="userAvatar" class="w-8 h-8 rounded-full bg-sky-500 flex items-center justify-center text-sm font-semibold">ML</div>
       <button id="btnLogout" type="button" onclick="logoutNow()" class="hidden text-sm text-slate-300 hover:text-white px-2 py-1.5">Salir</button>
     </div>
@@ -580,6 +581,38 @@
         <summary class="cursor-pointer text-xs text-slate-500">Historial de versiones</summary>
         <div id="verHistorial" class="mt-3 space-y-3"></div>
       </details>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NOTIFICACIONES (modo servidor) -->
+<div id="ntfModal" class="hidden fixed inset-0 z-50">
+  <div class="absolute inset-0 bg-slate-900/70" onclick="closeNotif()"></div>
+  <div class="relative max-w-lg mx-auto my-8 bg-card rounded-xl shadow-xl card fade-in max-h-[90vh] overflow-y-auto">
+    <div class="sticky top-0 bg-card border-b border-slate-200 px-5 py-4 flex items-center justify-between rounded-t-xl">
+      <div><h2 class="text-lg font-semibold">Notificaciones</h2><p class="text-xs text-slate-500">Revisión cada 3 horas · resumen diario a la hora que elijas</p></div>
+      <button type="button" onclick="closeNotif()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+    </div>
+    <div class="p-5 space-y-5">
+      <section id="ntfTelefono" class="rounded-lg bg-slate-50 p-4 space-y-3"></section>
+      <section>
+        <h3 class="text-xs uppercase text-slate-500 mb-2">Qué avisarme</h3>
+        <div id="ntfTipos" class="space-y-2"></div>
+      </section>
+      <section class="grid grid-cols-2 gap-3">
+        <div class="col-span-2 sm:col-span-1"><label class="block text-xs text-slate-500 mb-1">Hora del resumen diario</label><input id="ntfResumen" type="time" class="w-full rounded-lg px-3 py-2 text-sm"></div>
+        <label class="col-span-2 flex items-center gap-2 text-sm text-slate-700"><input id="ntfSilOn" type="checkbox"> Horario de silencio (lo pendiente llega al terminar)</label>
+        <div><label class="block text-xs text-slate-500 mb-1">Desde</label><input id="ntfSilDesde" type="time" class="w-full rounded-lg px-3 py-2 text-sm"></div>
+        <div><label class="block text-xs text-slate-500 mb-1">Hasta</label><input id="ntfSilHasta" type="time" class="w-full rounded-lg px-3 py-2 text-sm"></div>
+      </section>
+      <section>
+        <h3 class="text-xs uppercase text-slate-500 mb-2">Teléfonos que reciben avisos</h3>
+        <div id="ntfDisp" class="space-y-2 text-sm"></div>
+      </section>
+      <div class="flex items-center justify-between gap-2">
+        <p id="ntfMsg" class="text-xs text-slate-600"></p>
+        <button type="button" onclick="saveNotif()" class="text-sm btn-primary px-5 py-2">Guardar</button>
+      </div>
     </div>
   </div>
 </div>
@@ -2213,6 +2246,131 @@ function verNovedadesPendientes() {
   if (vista) setTimeout(() => verAbrir(VER), 600);   // la primera vez que se usa la app no se interrumpe
 }
 
+// ============ NOTIFICACIONES (app Android) ============
+let NTF = null;
+const NTF_APP = () => !!(window.AndroidApp && window.AndroidApp.notifEstado);
+function ntfEstadoApp() { try { return JSON.parse(AndroidApp.notifEstado()); } catch (e) { return null; } }
+async function openNotif() {
+  document.getElementById('ntfModal').classList.remove('hidden');
+  document.body.classList.add('modal-open');
+  document.getElementById('ntfMsg').textContent = '';
+  try { NTF = await api('getNotif'); } catch (e) { document.getElementById('ntfMsg').textContent = errMsg(e); return; }
+  const p = NTF.prefs;
+  document.getElementById('ntfTipos').innerHTML = Object.entries(NTF.tipos).map(([k, lbl]) => `
+    <label class="flex items-center justify-between gap-3 text-sm text-slate-700 rounded-lg border border-slate-200 px-3 py-2">
+      <span>${esc(lbl)}${k === 'seguro' ? ' <span class="text-[10px] text-red-500 ml-1">crítico</span>' : ''}</span><input type="checkbox" data-ntf="${k}" ${p.tipos[k] ? 'checked' : ''}></label>`).join('');
+  document.getElementById('ntfResumen').value = p.resumen;
+  document.getElementById('ntfSilOn').checked = !!p.silencio;
+  document.getElementById('ntfSilDesde').value = p.silencio ? p.silencio.desde : '21:00';
+  document.getElementById('ntfSilHasta').value = p.silencio ? p.silencio.hasta : '07:00';
+  ntfPintarDispositivos();
+  ntfPintarTelefono();
+}
+function closeNotif() { document.getElementById('ntfModal').classList.add('hidden'); document.body.classList.remove('modal-open'); }
+function ntfPintarDispositivos() {
+  const l = (NTF && NTF.dispositivos) || [];
+  const mio = (() => { try { return Number(localStorage.getItem('crm_device_id')) || 0; } catch (e) { return 0; } })();
+  document.getElementById('ntfDisp').innerHTML = l.length ? l.map(d => `
+    <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2">
+      <div><p class="text-slate-700">${esc(d.nombre)}${d.id === mio && NTF_APP() ? ' <span class="text-[10px] text-emerald-500">este teléfono</span>' : ''}</p>
+      <p class="text-[11px] text-slate-500">Activado el ${esc(d.creado)} · última revisión ${esc(d.ultimo || 'pendiente')}</p></div>
+      <button type="button" onclick="ntfQuitar(${d.id})" class="text-xs text-slate-500 hover:text-slate-800 border border-slate-200 px-3 py-1">Quitar</button></div>`).join('')
+    : '<p class="text-xs text-slate-500">Ningún teléfono activado todavía.</p>';
+}
+function ntfPintarTelefono() {
+  const box = document.getElementById('ntfTelefono');
+  if (!window.AndroidApp) {
+    box.innerHTML = '<p class="text-sm text-slate-700">Las notificaciones llegan a la app Android.</p><p class="text-xs text-slate-500">Desde aquí eliges qué avisos recibir; para activarlas, abre esta pantalla en la app del teléfono.</p>';
+    return;
+  }
+  if (!NTF_APP()) {
+    box.innerHTML = '<p class="text-sm text-slate-700">Tu app Android es anterior a las notificaciones.</p><p class="text-xs text-slate-500">Instala la versión 1.3 del APK (tus datos y la sesión no se pierden).</p>';
+    return;
+  }
+  const e = ntfEstadoApp() || {};
+  const ult = e.ultima ? new Date(e.ultima).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'aún no';
+  box.innerHTML = e.activo ? `
+    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ${e.permiso ? 'bg-emerald-500' : 'bg-red-500'}"></span>
+      <p class="text-sm font-medium text-slate-800">${e.permiso ? 'Activas en este teléfono' : 'Activadas, pero Android no tiene permiso para mostrarlas'}</p></div>
+    <p class="text-xs text-slate-500">Última revisión: ${ult}. Resumen diario a las ${esc(e.resumen)}${e.exacta ? '' : ' (aproximado: Android no permite la alarma exacta)'}.</p>
+    <div class="flex flex-wrap gap-2">
+      ${e.permiso ? '' : '<button type="button" onclick="AndroidApp.notifPermiso()" class="text-xs btn-primary px-4 py-1.5">Dar permiso</button><button type="button" onclick="AndroidApp.notifAjustes()" class="text-xs border border-slate-200 px-3 py-1.5">Ajustes de Android</button>'}
+      <button type="button" onclick="AndroidApp.notifProbar()" class="text-xs border border-slate-200 px-3 py-1.5">Probar</button>
+      <button type="button" onclick="ntfRevisarAhora()" class="text-xs border border-slate-200 px-3 py-1.5">Revisar ahora</button>
+      <button type="button" onclick="ntfDesactivar()" class="text-xs text-slate-500 border border-slate-200 px-3 py-1.5">Desactivar aquí</button>
+    </div>` : `
+    <p class="text-sm text-slate-700">Este teléfono aún no recibe notificaciones.</p>
+    <p class="text-xs text-slate-500">Android te pedirá permiso para mostrarlas. El teléfono recibe un acceso que solo sirve para leer avisos; puedes quitarlo cuando quieras.</p>
+    <button type="button" onclick="ntfActivar()" class="text-sm btn-primary px-5 py-2">Activar en este teléfono</button>`;
+}
+window.__appNotifEstado = () => { if (!document.getElementById('ntfModal').classList.contains('hidden')) ntfPintarTelefono(); };
+window.__appNotifRevisado = n => {
+  document.getElementById('ntfMsg').textContent = n < 0 ? 'No se pudo conectar con el servidor. Se reintentará en la próxima revisión.' : n ? `Listo: ${n} ${n === 1 ? 'aviso nuevo' : 'avisos nuevos'}.` : 'Listo: no hay avisos nuevos.';
+  ntfPintarTelefono();
+};
+function ntfPrefsForm() {
+  const tipos = {}; document.querySelectorAll('[data-ntf]').forEach(i => { tipos[i.dataset.ntf] = i.checked; });
+  return { tipos, resumen: document.getElementById('ntfResumen').value || '07:00',
+           silencio: document.getElementById('ntfSilOn').checked ? { desde: document.getElementById('ntfSilDesde').value || '21:00', hasta: document.getElementById('ntfSilHasta').value || '07:00' } : null };
+}
+async function saveNotif() {
+  const msg = document.getElementById('ntfMsg');
+  try {
+    const r = await api('setNotif', ntfPrefsForm());
+    NTF.prefs = r.prefs;
+    if (NTF_APP()) AndroidApp.notifResumen(r.prefs.resumen);
+    msg.textContent = 'Preferencias guardadas.';
+    ntfPintarTelefono();
+  } catch (e) { msg.textContent = errMsg(e); }
+}
+async function ntfActivar() {
+  const msg = document.getElementById('ntfMsg');
+  try {
+    await api('setNotif', ntfPrefsForm());
+    const modelo = (navigator.userAgent.match(/Android [\d.]+; ([^;)]+)/) || [])[1] || 'Android';
+    const r = await api('registerDevice', modelo.replace(/ Build.*/, '').trim());
+    try { localStorage.setItem('crm_device_id', String(r.id)); } catch (e) {}
+    AndroidApp.notifActivar(r.deviceToken, document.getElementById('ntfResumen').value || '07:00');
+    NTF = await api('getNotif');
+    msg.textContent = 'Activadas. Te llegará el resumen diario y los avisos cada 3 horas.';
+    ntfPintarDispositivos(); ntfPintarTelefono();
+  } catch (e) { msg.textContent = errMsg(e); }
+}
+async function ntfDesactivar() {
+  let id = 0; try { id = Number(localStorage.getItem('crm_device_id')) || 0; } catch (e) {}
+  AndroidApp.notifDesactivar();
+  if (id) { try { await api('revokeDevice', id); } catch (e) {} }
+  try { localStorage.removeItem('crm_device_id'); } catch (e) {}
+  NTF = await api('getNotif');
+  ntfPintarDispositivos(); ntfPintarTelefono();
+}
+async function ntfQuitar(id) {
+  await api('revokeDevice', id);
+  let mio = 0; try { mio = Number(localStorage.getItem('crm_device_id')) || 0; } catch (e) {}
+  if (id === mio && NTF_APP()) { AndroidApp.notifDesactivar(); try { localStorage.removeItem('crm_device_id'); } catch (e) {} }
+  NTF = await api('getNotif');
+  ntfPintarDispositivos(); ntfPintarTelefono();
+}
+function ntfRevisarAhora() { document.getElementById('ntfMsg').textContent = 'Revisando…'; AndroidApp.notifRevisarAhora(); }
+
+// Al tocar una notificación: #ro=…, #vista=…, #jarvis=resumen, #novedades
+function irADestino(h) {
+  h = String(h || '').replace(/^#/, '');
+  if (!h) return false;
+  const [k, v] = h.split('=');
+  const val = decodeURIComponent(v || '');
+  if (k === 'ro' && val) { const r = DATA.find(x => x.ro === val); if (r) { setView('operaciones'); openModal(val); } }
+  else if (k === 'vista' && ['resumen', 'operaciones', 'clientes', 'seguimiento'].includes(val)) setView(val);
+  else if (k === 'jarvis') { jvBriefing(); }
+  else if (k === 'novedades') {
+    if (typeof verNueva !== 'undefined' && verNueva) verActualizar(); else if (typeof VER !== 'undefined' && VER) verAbrir(VER);
+  } else return false;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  return true;
+}
+window.__appDestino = h => irADestino(h);
+window.addEventListener('hashchange', () => { if (SESSION) irADestino(location.hash); });
+
 // ============ JARVIS: ASISTENTE DE VOZ (Web Speech API del navegador, sin costo) ============
 const JV = { voice: null, rate: 1, rec: null, listening: false, speaking: false };
 const JV_SNAP = 'jarvis_snapshot_v1', JV_PREF = 'jarvis_prefs_v1';
@@ -2881,13 +3039,14 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal
   }
   applySessionUI();
   if (isAdminApi()) { document.getElementById('btnImport').classList.remove('hidden'); document.getElementById('btnUsers').classList.remove('hidden'); }
+  if (API_URL) document.getElementById('btnAvisos').classList.remove('hidden');
   loadMinPremium();
   verNovedadesPendientes();
   fillSelects();
   applyFilters();
   let v = 'resumen'; try { v = localStorage.getItem('crm_view') || 'resumen'; } catch (e) {}
   setView(['resumen', 'operaciones', 'clientes', 'seguimiento'].includes(v) ? v : 'resumen');
-  const ro = await getRequestedRO();
+  const ro = irADestino(location.hash) ? '' : await getRequestedRO();
   if (ro) openModal(ro);
 })();
 </script>
