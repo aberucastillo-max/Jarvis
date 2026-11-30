@@ -617,6 +617,65 @@
   </div>
 </div>
 
+<!-- GLOBO DE HERRAMIENTAS (arriba a la derecha) -->
+<button id="wgBubble" type="button" onclick="wgToggle()" title="Herramientas: traductor y calculadora"
+  class="fixed z-[45] right-3 top-3 sm:right-4 sm:top-[76px] w-11 h-11 rounded-full btn-primary flex items-center justify-center shadow-xl">
+  <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg>
+</button>
+<div id="wgPanel" class="hidden fixed z-[46] bg-card card rounded-lg shadow-xl flex flex-col" style="width:380px;max-width:calc(100vw - 24px);top:128px;right:16px;max-height:calc(100vh - 140px)">
+  <div id="wgHead" class="flex items-center gap-1 px-2 py-2 border-b border-slate-200 cursor-move select-none touch-none">
+    <button type="button" data-wg="trad" onclick="wgTab('trad')" class="wg-tab nav-pill px-3 py-1 text-xs flex items-center gap-1.5">
+      <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M5.5 9c1.5 3 4 5 6.5 6M10.5 5c-.8 4-3 7.5-6.5 10M13 21l4.5-10L22 21M14.5 17.5h6"/></svg>Traductor</button>
+    <button type="button" data-wg="calc" onclick="wgTab('calc')" class="wg-tab nav-pill px-3 py-1 text-xs flex items-center gap-1.5">
+      <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></svg>Calculadora</button>
+    <button type="button" data-wg="mas" onclick="wgTab('mas')" class="wg-tab nav-pill px-3 py-1 text-xs flex items-center gap-1.5">
+      <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Próximo</button>
+    <button type="button" onclick="wgToggle(false)" class="ml-auto text-slate-400 hover:text-slate-700 text-xl leading-none px-2" title="Cerrar">&times;</button>
+  </div>
+
+  <!-- TRADUCTOR -->
+  <div data-wgv="trad" class="p-3 space-y-2 overflow-y-auto">
+    <div class="flex items-center justify-between gap-2">
+      <p id="trInfo" class="text-[11px] text-slate-500">Pega un texto: español → inglés · otros idiomas → español</p>
+      <button type="button" onclick="trPegar()" class="text-[11px] border border-slate-200 px-2.5 py-0.5 shrink-0">Pegar</button>
+    </div>
+    <textarea id="trIn" rows="5" maxlength="5000" placeholder="Pega o escribe aquí…" class="w-full rounded-xl px-3 py-2 text-sm resize-y"></textarea>
+    <div class="flex items-center justify-between">
+      <span id="trCount" class="text-[10px] text-slate-400">0 / 5000</span>
+      <button type="button" onclick="trLimpiar()" class="text-[11px] text-slate-500 hover:text-slate-800 px-2">Limpiar</button>
+    </div>
+    <div class="relative">
+      <textarea id="trOut" rows="6" readonly placeholder="La traducción aparece aquí" class="w-full rounded-xl px-3 py-2 text-sm resize-y select-text"></textarea>
+      <span id="trCargando" class="hidden absolute right-3 top-2 text-[11px] text-emerald-500">Traduciendo…</span>
+    </div>
+    <div class="flex items-center justify-between gap-2">
+      <p id="trMsg" class="text-[11px] text-slate-500"></p>
+      <button type="button" onclick="trCopiar()" class="text-xs btn-primary px-4 py-1.5 shrink-0">Copiar todo</button>
+    </div>
+  </div>
+
+  <!-- CALCULADORA -->
+  <div data-wgv="calc" class="hidden p-3 space-y-2">
+    <div class="rounded-xl bg-slate-50 px-3 py-2 text-right">
+      <p id="calcExpr" class="text-xs text-slate-500 min-h-[16px] break-all"></p>
+      <p id="calcRes" class="text-2xl font-semibold text-slate-800 break-all select-text">0</p>
+    </div>
+    <div id="calcKeys" class="grid grid-cols-4 gap-1.5"></div>
+    <div class="flex items-center justify-between gap-2">
+      <p id="calcHist" class="text-[11px] text-slate-500 truncate"></p>
+      <button type="button" onclick="calcCopiar()" class="text-xs border border-slate-200 px-3 py-1 shrink-0">Copiar resultado</button>
+    </div>
+  </div>
+
+  <!-- TERCER WIDGET (por definir) -->
+  <div data-wgv="mas" class="hidden p-3">
+    <div class="rounded-xl border border-dashed border-slate-300 p-6 text-center">
+      <p class="text-sm text-slate-700">Espacio reservado</p>
+      <p class="text-xs text-slate-500 mt-1">Aquí irá el tercer widget cuando lo definamos.</p>
+    </div>
+  </div>
+</div>
+
 <script>
 // ============ MODELO DE DATOS + EXCEL (bloque idéntico en control_oportunidades_crm.html y gantt_arribos.html) ============
 const STORAGE_KEY = 'crm_oportunidades_data_v4';
@@ -2370,6 +2429,210 @@ function irADestino(h) {
 }
 window.__appDestino = h => irADestino(h);
 window.addEventListener('hashchange', () => { if (SESSION) irADestino(location.hash); });
+
+// ============ GLOBO DE HERRAMIENTAS: traductor, calculadora y un tercer widget ============
+const WG_KEY = 'crm_widgets';
+let WG = { tab: 'trad', x: null, y: null };
+try { WG = Object.assign(WG, JSON.parse(localStorage.getItem(WG_KEY) || '{}')); } catch (e) {}
+const wgSave = () => { try { localStorage.setItem(WG_KEY, JSON.stringify(WG)); } catch (e) {} };
+const wgPanel = () => document.getElementById('wgPanel');
+
+function wgToggle(abrir) {
+  const p = wgPanel(), abre = abrir === undefined ? p.classList.contains('hidden') : abrir;
+  p.classList.toggle('hidden', !abre);
+  if (abre) { wgPosicionar(); wgTab(WG.tab); }
+}
+function wgTab(t) {
+  WG.tab = t; wgSave();
+  document.querySelectorAll('.wg-tab').forEach(b => b.classList.toggle('active', b.dataset.wg === t));
+  document.querySelectorAll('[data-wgv]').forEach(v => v.classList.toggle('hidden', v.dataset.wgv !== t));
+  if (t === 'trad' && window.innerWidth >= 640) setTimeout(() => document.getElementById('trIn').focus(), 50);
+}
+// Ventana flotante: se arrastra desde la barra superior; la posición se recuerda
+function wgPosicionar() {
+  const p = wgPanel();
+  if (window.innerWidth < 640 || WG.x === null) { p.style.left = ''; p.style.right = (window.innerWidth < 640 ? 12 : 16) + 'px'; p.style.top = (window.innerWidth < 640 ? 64 : 128) + 'px'; return; }
+  const x = Math.min(Math.max(8, WG.x), window.innerWidth - p.offsetWidth - 8), y = Math.min(Math.max(8, WG.y), window.innerHeight - 120);
+  p.style.right = ''; p.style.left = x + 'px'; p.style.top = y + 'px';
+}
+(function wgArrastre() {
+  const h = document.getElementById('wgHead');
+  let ini = null;
+  h.addEventListener('pointerdown', e => {
+    if (e.target.closest('button') || window.innerWidth < 640) return;
+    const r = wgPanel().getBoundingClientRect();
+    ini = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    h.setPointerCapture(e.pointerId);
+  });
+  h.addEventListener('pointermove', e => {
+    if (!ini) return;
+    WG.x = e.clientX - ini.dx; WG.y = e.clientY - ini.dy; wgPosicionar();
+  });
+  const fin = () => { if (ini) { ini = null; wgSave(); } };
+  h.addEventListener('pointerup', fin); h.addEventListener('pointercancel', fin);
+  window.addEventListener('resize', () => { if (!wgPanel().classList.contains('hidden')) wgPosicionar(); });
+})();
+
+// ---------- Traductor ----------
+let trTimer = null, trSeq = 0, trUltimo = '';
+const TR_NOMBRES = { es: 'Español', en: 'Inglés', pt: 'Portugués', fr: 'Francés', it: 'Italiano', de: 'Alemán', zh: 'Chino', ja: 'Japonés', ko: 'Coreano', ru: 'Ruso', ar: 'Árabe', tr: 'Turco', nl: 'Neerlandés' };
+// Sin servidor (modo local): se llama directo al traductor web gratuito
+async function trLocal(texto) {
+  const pedir = async tl => {
+    const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${tl}&dt=t&q=${encodeURIComponent(texto.slice(0, 5000))}`);
+    if (!r.ok) throw new Error('El traductor no responde en este momento.');
+    const d = await r.json();
+    return { texto: d[0].map(x => (x && x[0]) || '').join(''), origen: d[2] };
+  };
+  let destino = 'es', r = await pedir('es');
+  if (String(r.origen).startsWith('es')) { destino = 'en'; r = await pedir('en'); }
+  const n = c => TR_NOMBRES[String(c || '').split('-')[0]] || String(c || '').toUpperCase();
+  return { texto: r.texto, origenNombre: n(r.origen), destinoNombre: n(destino), motor: 'Google' };
+}
+async function trTraducir() {
+  const texto = document.getElementById('trIn').value;
+  const info = document.getElementById('trInfo'), out = document.getElementById('trOut'), msg = document.getElementById('trMsg');
+  if (!texto.trim()) { out.value = ''; info.textContent = 'Pega un texto: español → inglés · otros idiomas → español'; msg.textContent = ''; return; }
+  if (texto === trUltimo) return;
+  const seq = ++trSeq;
+  document.getElementById('trCargando').classList.remove('hidden'); msg.textContent = '';
+  try {
+    const r = API_URL ? await api('traducir', texto) : await trLocal(texto);
+    if (seq !== trSeq) return;   // llegó una respuesta vieja: se descarta
+    trUltimo = texto;
+    out.value = r.texto;
+    info.innerHTML = `<span class="text-emerald-500 font-medium">${esc(r.origenNombre || 'Detectado')}</span> → <span class="text-emerald-500 font-medium">${esc(r.destinoNombre)}</span>`;
+    msg.textContent = r.motor ? `Traducido con ${r.motor}` : '';
+  } catch (e) {
+    if (seq === trSeq) msg.textContent = errMsg(e);
+  } finally {
+    if (seq === trSeq) document.getElementById('trCargando').classList.add('hidden');
+  }
+}
+function trProgramar(ms) { clearTimeout(trTimer); trTimer = setTimeout(trTraducir, ms); }
+(function trInit() {
+  const inp = document.getElementById('trIn');
+  inp.addEventListener('input', () => { document.getElementById('trCount').textContent = `${inp.value.length} / 5000`; trProgramar(900); });
+  inp.addEventListener('paste', () => setTimeout(() => { document.getElementById('trCount').textContent = `${inp.value.length} / 5000`; trProgramar(50); }, 0));
+})();
+async function trPegar() {
+  try {
+    const t = await navigator.clipboard.readText();
+    const inp = document.getElementById('trIn'); inp.value = t.slice(0, 5000);
+    document.getElementById('trCount').textContent = `${inp.value.length} / 5000`; trTraducir();
+  } catch (e) { document.getElementById('trMsg').textContent = 'Pega con Ctrl+V o manteniendo presionado el cuadro.'; document.getElementById('trIn').focus(); }
+}
+function trLimpiar() {
+  trSeq++; trUltimo = '';
+  ['trIn', 'trOut'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('trCount').textContent = '0 / 5000';
+  document.getElementById('trMsg').textContent = '';
+  document.getElementById('trInfo').textContent = 'Pega un texto: español → inglés · otros idiomas → español';
+  document.getElementById('trCargando').classList.add('hidden');
+}
+async function wgCopiar(texto, msgEl, ok) {
+  if (!texto) return;
+  try { await navigator.clipboard.writeText(texto); }
+  catch (e) {   // respaldo para WebView / navegadores sin permiso
+    const t = document.createElement('textarea'); t.value = texto; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e2) {} t.remove();
+  }
+  if (msgEl) { msgEl.textContent = ok; setTimeout(() => { if (msgEl.textContent === ok) msgEl.textContent = ''; }, 2000); }
+}
+function trCopiar() { wgCopiar(document.getElementById('trOut').value, document.getElementById('trMsg'), 'Traducción copiada.'); }
+
+// ---------- Calculadora ----------
+const CALC = { expr: '', res: null, hist: [] };
+const CALC_TECLAS = [['C', 'f'], ['⌫', 'f'], ['%', 'o'], ['÷', 'o'], ['7'], ['8'], ['9'], ['×', 'o'], ['4'], ['5'], ['6'], ['−', 'o'], ['1'], ['2'], ['3'], ['+', 'o'], ['±', 'f'], ['0'], ['.'], ['=', 'eq']];
+function calcFmt(n) {
+  if (!Number.isFinite(n)) return 'Error';
+  const r = Math.round(n * 1e10) / 1e10;
+  return Math.abs(r) >= 1e15 ? r.toExponential(6) : r.toLocaleString('en-US', { maximumFractionDigits: 10 });
+}
+// Evalúa sin eval(): precedencia × ÷ sobre + −; "a + b%" = a + a·b/100; "b%" solo = b/100
+function calcEval(s) {
+  const tk = s.match(/\d*\.?\d+|[+−×÷%]/g) || [];
+  let i = 0;
+  const num = () => {
+    let signo = 1;
+    while (tk[i] === '−' || tk[i] === '+') { if (tk[i] === '−') signo = -signo; i++; }
+    const v = parseFloat(tk[i++]);
+    if (!Number.isFinite(v)) throw new Error('expr');
+    return signo * v;
+  };
+  const termino = base => {
+    let v = num(), pct = false;
+    if (tk[i] === '%') { i++; v = base !== null ? base * v / 100 : v / 100; pct = true; }
+    while (tk[i] === '×' || tk[i] === '÷') {
+      const op = tk[i++]; let w = num();
+      if (tk[i] === '%') { i++; w = w / 100; }
+      v = op === '×' ? v * w : v / w; pct = false;
+    }
+    return v;
+  };
+  let acc = termino(null);
+  while (i < tk.length) {
+    const op = tk[i++];
+    if (op !== '+' && op !== '−') throw new Error('expr');
+    const t = termino(acc);
+    acc = op === '+' ? acc + t : acc - t;
+  }
+  return acc;
+}
+function calcPintar() {
+  document.getElementById('calcExpr').textContent = CALC.res !== null ? CALC.expr + ' =' : '';
+  let vista = CALC.res !== null ? calcFmt(CALC.res) : (CALC.expr || '0');
+  if (CALC.res === null && CALC.expr) { try { const p = calcEval(CALC.expr); if (/[+−×÷%]/.test(CALC.expr)) document.getElementById('calcExpr').textContent = '= ' + calcFmt(p); } catch (e) {} }
+  document.getElementById('calcRes').textContent = vista;
+  document.getElementById('calcHist').textContent = CALC.hist.slice(-3).reverse().join('  ·  ');
+}
+function calcTecla(k) {
+  const ops = '+−×÷';
+  if (CALC.res !== null) {   // tras "=": un operador continúa con el resultado; un número empieza de nuevo
+    CALC.expr = ops.includes(k) || k === '%' ? String(Math.round(CALC.res * 1e10) / 1e10).replace('-', '−') : (k === 'C' || k === '⌫' || k === '±' ? CALC.expr : '');
+    if (k === 'C') CALC.expr = '';
+    CALC.res = null;
+    if (k === '⌫' || k === '±') CALC.expr = '';
+  }
+  let e = CALC.expr;
+  if (k === 'C') e = '';
+  else if (k === '⌫') e = e.slice(0, -1);
+  else if (k === '=') {
+    if (!e) return;
+    try { CALC.res = calcEval(e); CALC.hist.push(`${e} = ${calcFmt(CALC.res)}`); CALC.hist = CALC.hist.slice(-10); }
+    catch (er) { CALC.res = NaN; }
+    CALC.expr = e; return calcPintar();
+  } else if (k === '±') {
+    const m = e.match(/(−?)(\d*\.?\d*)$/);
+    if (m && m[2]) e = e.slice(0, e.length - m[0].length) + (m[1] ? '' : '−') + m[2];
+  } else if (ops.includes(k)) {
+    if (!e && k !== '−') e = '0';
+    e = /[+−×÷]$/.test(e) ? e.slice(0, -1) + k : e + k;
+  } else if (k === '%') { if (/\d$/.test(e)) e += '%'; }
+  else if (k === '.') { const m = e.match(/\d*\.?\d*$/)[0]; if (!m.includes('.')) e += m ? '.' : '0.'; }
+  else { if (/%$/.test(e)) e += '×'; e += k; }
+  CALC.expr = e.slice(0, 80);
+  calcPintar();
+}
+function calcCopiar() {
+  const v = CALC.res !== null ? Math.round(CALC.res * 1e10) / 1e10 : (() => { try { return Math.round(calcEval(CALC.expr) * 1e10) / 1e10; } catch (e) { return ''; } })();
+  if (v !== '' && Number.isFinite(v)) wgCopiar(String(v), document.getElementById('calcHist'), 'Resultado copiado: ' + v);
+}
+(function calcInit() {
+  document.getElementById('calcKeys').innerHTML = CALC_TECLAS.map(([k, t]) => `<button type="button" data-k="${k}"
+    class="h-11 rounded-xl text-base ${t === 'eq' ? 'btn-primary' : t === 'o' ? 'bg-emerald-100 text-emerald-400 text-xl font-bold' : t === 'f' ? 'bg-slate-100 text-slate-600' : 'bg-slate-50 text-slate-800'} hover:brightness-125">${k}</button>`).join('');
+  document.getElementById('calcKeys').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) calcTecla(b.dataset.k); });
+  // Teclado: solo con la calculadora abierta y sin estar escribiendo en otro campo
+  document.addEventListener('keydown', e => {
+    if (wgPanel().classList.contains('hidden')) return;
+    if (e.key === 'Escape') { wgToggle(false); return; }
+    if (WG.tab !== 'calc' || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    const map = { '/': '÷', '*': '×', 'x': '×', '-': '−', '+': '+', ',': '.', '.': '.', '%': '%', 'Enter': '=', '=': '=', 'Backspace': '⌫', 'Delete': 'C', 'c': 'C', 'C': 'C' };
+    const k = /^\d$/.test(e.key) ? e.key : map[e.key];
+    if (k) { e.preventDefault(); calcTecla(k); }
+  });
+  calcPintar();
+})();
 
 // ============ JARVIS: ASISTENTE DE VOZ (Web Speech API del navegador, sin costo) ============
 const JV = { voice: null, rate: 1, rec: null, listening: false, speaking: false };
