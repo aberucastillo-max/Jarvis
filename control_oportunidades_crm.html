@@ -3519,6 +3519,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal
   applyFilters();
   let v = 'resumen'; try { v = localStorage.getItem('crm_view') || 'resumen'; } catch (e) {}
   setView(['resumen', 'operaciones', 'clientes', 'seguimiento'].includes(v) ? v : 'resumen');
+  if (window.splashListo) splashListo();
   const ro = irADestino(location.hash) ? '' : await getRequestedRO();
   if (ro) openModal(ro);
 })();
