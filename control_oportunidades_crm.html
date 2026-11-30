@@ -503,6 +503,12 @@
       <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Hablar</button>
     <button type="button" onclick="jvStop()" title="Parar" class="text-sm border border-slate-300 text-slate-600 hover:bg-slate-50 px-3 py-2">■</button>
   </div>
+  <div class="px-4 pt-2 flex items-center gap-2">
+    <span class="text-[11px] text-slate-500">Herramientas</span>
+    <button type="button" onclick="jvHerramienta('trad')" title="Traductor" aria-label="Traductor" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M5.5 9c1.5 3 4 5 6.5 6M10.5 5c-.8 4-3 7.5-6.5 10M13 21l4.5-10L22 21M14.5 17.5h6"/></svg></button>
+    <button type="button" onclick="jvHerramienta('calc')" title="Calculadora" aria-label="Calculadora" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></svg></button>
+    <button type="button" onclick="jvHerramienta('wa')" title="WhatsApp Business" aria-label="WhatsApp Business" class="nav-pill w-9 h-9 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.4A8 8 0 1 1 21 12z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8c-.9-.4-1.6-1.1-2-2l.8-1-1-2z"/></svg></button>
+  </div>
   <div id="jvLog" class="flex-1 overflow-y-auto px-4 py-3 mt-3 border-t border-slate-200 space-y-2 text-sm min-h-[120px]"></div>
   <div class="px-4 pb-2 flex flex-wrap gap-1.5" id="jvChips"></div>
   <form class="px-4 pb-3 flex gap-2" onsubmit="event.preventDefault(); const i=document.getElementById('jvInput'); if(i.value.trim()) jvAsk(i.value); i.value='';">
@@ -618,18 +624,21 @@
 </div>
 
 <!-- GLOBO DE HERRAMIENTAS (arriba a la derecha) -->
-<button id="wgBubble" type="button" onclick="wgToggle()" title="Herramientas: traductor y calculadora"
+<button id="wgBubble" type="button" onclick="wgDial()" title="Herramientas"
   class="fixed z-[45] right-3 top-3 sm:right-4 sm:top-[76px] w-11 h-11 rounded-full btn-primary flex items-center justify-center shadow-xl">
   <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg>
 </button>
-<div id="wgPanel" class="hidden fixed z-[46] bg-card card rounded-lg shadow-xl flex flex-col" style="width:380px;max-width:calc(100vw - 24px);top:128px;right:16px;max-height:calc(100vh - 140px)">
+<div id="wgDialBox" class="hidden fixed z-[45] right-3 top-[60px] sm:right-4 sm:top-[128px] flex flex-col gap-2">
+  <button type="button" data-wgd="trad" onclick="wgAbrir('trad')" title="Traductor" aria-label="Traductor" class="wg-dial ring-white w-11 h-11 rounded-full btn-primary flex items-center justify-center shadow-xl fade-in"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M5.5 9c1.5 3 4 5 6.5 6M10.5 5c-.8 4-3 7.5-6.5 10M13 21l4.5-10L22 21M14.5 17.5h6"/></svg></button>
+  <button type="button" data-wgd="calc" onclick="wgAbrir('calc')" title="Calculadora" aria-label="Calculadora" class="wg-dial ring-white w-11 h-11 rounded-full btn-primary flex items-center justify-center shadow-xl fade-in"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></svg></button>
+  <button type="button" data-wgd="wa" onclick="wgAbrir('wa')" title="WhatsApp Business" aria-label="WhatsApp Business" class="wg-dial ring-white w-11 h-11 rounded-full btn-primary flex items-center justify-center shadow-xl fade-in"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.4A8 8 0 1 1 21 12z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8c-.9-.4-1.6-1.1-2-2l.8-1-1-2z"/></svg></button>
+</div>
+<div id="wgPanel" class="hidden fixed z-[46] bg-card card rounded-lg shadow-xl flex flex-col" style="width:380px;max-width:calc(100vw - 24px);top:128px;right:72px;max-height:calc(100vh - 140px)">
   <div id="wgHead" class="flex items-center gap-1 px-2 py-2 border-b border-slate-200 cursor-move select-none touch-none">
-    <button type="button" data-wg="trad" onclick="wgTab('trad')" class="wg-tab nav-pill px-3 py-1 text-xs flex items-center gap-1.5">
-      <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M5.5 9c1.5 3 4 5 6.5 6M10.5 5c-.8 4-3 7.5-6.5 10M13 21l4.5-10L22 21M14.5 17.5h6"/></svg>Traductor</button>
-    <button type="button" data-wg="calc" onclick="wgTab('calc')" class="wg-tab nav-pill px-3 py-1 text-xs flex items-center gap-1.5">
-      <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></svg>Calculadora</button>
-    <button type="button" data-wg="mas" onclick="wgTab('mas')" class="wg-tab nav-pill px-3 py-1 text-xs flex items-center gap-1.5">
-      <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Próximo</button>
+    <button type="button" data-wg="trad" onclick="wgTab('trad')" title="Traductor" aria-label="Traductor" class="wg-tab nav-pill w-8 h-8 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M5.5 9c1.5 3 4 5 6.5 6M10.5 5c-.8 4-3 7.5-6.5 10M13 21l4.5-10L22 21M14.5 17.5h6"/></svg></button>
+    <button type="button" data-wg="calc" onclick="wgTab('calc')" title="Calculadora" aria-label="Calculadora" class="wg-tab nav-pill w-8 h-8 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></svg></button>
+    <button type="button" data-wg="wa" onclick="wgTab('wa')" title="WhatsApp Business" aria-label="WhatsApp Business" class="wg-tab nav-pill w-8 h-8 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.4A8 8 0 1 1 21 12z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8c-.9-.4-1.6-1.1-2-2l.8-1-1-2z"/></svg></button>
+    <span id="wgTitulo" class="ml-2 text-xs font-medium text-slate-600"></span>
     <button type="button" onclick="wgToggle(false)" class="ml-auto text-slate-400 hover:text-slate-700 text-xl leading-none px-2" title="Cerrar">&times;</button>
   </div>
 
@@ -667,13 +676,28 @@
     </div>
   </div>
 
-  <!-- TERCER WIDGET (por definir) -->
-  <div data-wgv="mas" class="hidden p-3">
-    <div class="rounded-xl border border-dashed border-slate-300 p-6 text-center">
-      <p class="text-sm text-slate-700">Espacio reservado</p>
-      <p class="text-xs text-slate-500 mt-1">Aquí irá el tercer widget cuando lo definamos.</p>
+  <!-- WHATSAPP BUSINESS -->
+  <div data-wgv="wa" class="hidden p-3 space-y-2 overflow-y-auto">
+    <div class="grid grid-cols-[1fr_130px] gap-2">
+      <div class="relative"><label class="block text-[11px] text-slate-500 mb-0.5">Cliente o contacto</label>
+        <input id="waCliente" autocomplete="off" placeholder="Razón social o contacto…" class="w-full rounded-xl px-3 py-1.5 text-sm">
+        <div id="waSugerencias" class="hidden absolute z-10 left-0 right-0 mt-1 bg-card card rounded-xl shadow-xl max-h-60 overflow-y-auto"></div></div>
+      <div><label class="block text-[11px] text-slate-500 mb-0.5">Número</label>
+        <input id="waNumero" type="tel" inputmode="tel" placeholder="9xx xxx xxx" class="w-full rounded-xl px-3 py-1.5 text-sm"></div>
+    </div>
+    <p id="waContacto" class="text-[11px] text-slate-500 min-h-[14px]"></p>
+    <div><label class="block text-[11px] text-slate-500 mb-0.5">RO (opcional)</label>
+      <select id="waRO" class="w-full rounded-xl px-3 py-1.5 text-sm"><option value="">Sin RO</option></select></div>
+    <div id="waPlantillas" class="flex flex-wrap gap-1.5"></div>
+    <textarea id="waMsg" rows="5" placeholder="Escribe el mensaje o elige una plantilla" class="w-full rounded-xl px-3 py-2 text-sm resize-y"></textarea>
+    <p id="waMsgInfo" class="text-[11px] text-slate-500">Se abre el chat en WhatsApp Business con el mensaje listo; tú lo revisas y lo envías.</p>
+    <div class="flex flex-wrap items-center justify-end gap-2">
+      <button type="button" onclick="waCopiar()" class="text-xs border border-slate-200 px-3 py-1.5">Copiar mensaje</button>
+      <button type="button" onclick="waSoloApp()" class="text-xs border border-slate-200 px-3 py-1.5">Abrir WhatsApp Business</button>
+      <button type="button" onclick="waEnviar()" class="text-xs btn-primary px-4 py-1.5">Enviar por WhatsApp</button>
     </div>
   </div>
+</div>
 </div>
 
 <script>
@@ -2434,24 +2458,37 @@ window.addEventListener('hashchange', () => { if (SESSION) irADestino(location.h
 const WG_KEY = 'crm_widgets';
 let WG = { tab: 'trad', x: null, y: null };
 try { WG = Object.assign(WG, JSON.parse(localStorage.getItem(WG_KEY) || '{}')); } catch (e) {}
+if (!['trad', 'calc', 'wa'].includes(WG.tab)) WG.tab = 'trad';
 const wgSave = () => { try { localStorage.setItem(WG_KEY, JSON.stringify(WG)); } catch (e) {} };
 const wgPanel = () => document.getElementById('wgPanel');
 
+const WG_TITULOS = { trad: 'Traductor', calc: 'Calculadora', wa: 'WhatsApp Business' };
+// Globo: despliega los tres botones circulares en vertical
+function wgDial(mostrar) {
+  const d = document.getElementById('wgDialBox'), ver = mostrar === undefined ? d.classList.contains('hidden') : mostrar;
+  d.classList.toggle('hidden', !ver);
+  if (!ver) wgToggle(false);
+}
 function wgToggle(abrir) {
   const p = wgPanel(), abre = abrir === undefined ? p.classList.contains('hidden') : abrir;
   p.classList.toggle('hidden', !abre);
   if (abre) { wgPosicionar(); wgTab(WG.tab); }
+  if (abre && window.innerWidth < 640) document.getElementById('wgDialBox').classList.add('hidden');   // en el celular la ventana ocupa el ancho
+  document.querySelectorAll('.wg-dial').forEach(b => b.classList.toggle('ring-2', abre && b.dataset.wgd === WG.tab));
 }
 function wgTab(t) {
   WG.tab = t; wgSave();
   document.querySelectorAll('.wg-tab').forEach(b => b.classList.toggle('active', b.dataset.wg === t));
+  document.querySelectorAll('.wg-dial').forEach(b => b.classList.toggle('ring-2', b.dataset.wgd === t && !wgPanel().classList.contains('hidden')));
+  document.getElementById('wgTitulo').textContent = WG_TITULOS[t] || '';
   document.querySelectorAll('[data-wgv]').forEach(v => v.classList.toggle('hidden', v.dataset.wgv !== t));
   if (t === 'trad' && window.innerWidth >= 640) setTimeout(() => document.getElementById('trIn').focus(), 50);
+  if (t === 'wa') waPreparar();
 }
 // Ventana flotante: se arrastra desde la barra superior; la posición se recuerda
 function wgPosicionar() {
   const p = wgPanel();
-  if (window.innerWidth < 640 || WG.x === null) { p.style.left = ''; p.style.right = (window.innerWidth < 640 ? 12 : 16) + 'px'; p.style.top = (window.innerWidth < 640 ? 64 : 128) + 'px'; return; }
+  if (window.innerWidth < 640 || WG.x === null) { p.style.left = ''; p.style.right = (window.innerWidth < 640 ? 12 : 72) + 'px'; p.style.top = (window.innerWidth < 640 ? 64 : 128) + 'px'; return; }
   const x = Math.min(Math.max(8, WG.x), window.innerWidth - p.offsetWidth - 8), y = Math.min(Math.max(8, WG.y), window.innerHeight - 120);
   p.style.right = ''; p.style.left = x + 'px'; p.style.top = y + 'px';
 }
@@ -2474,7 +2511,7 @@ function wgPosicionar() {
 })();
 
 // ---------- Traductor ----------
-let trTimer = null, trSeq = 0, trUltimo = '';
+let trTimer = null, trSeq = 0, trUltimo = '', trUltimoRes = null;
 const TR_NOMBRES = { es: 'Español', en: 'Inglés', pt: 'Portugués', fr: 'Francés', it: 'Italiano', de: 'Alemán', zh: 'Chino', ja: 'Japonés', ko: 'Coreano', ru: 'Ruso', ar: 'Árabe', tr: 'Turco', nl: 'Neerlandés' };
 // Sin servidor (modo local): se llama directo al traductor web gratuito
 async function trLocal(texto) {
@@ -2492,19 +2529,21 @@ async function trLocal(texto) {
 async function trTraducir() {
   const texto = document.getElementById('trIn').value;
   const info = document.getElementById('trInfo'), out = document.getElementById('trOut'), msg = document.getElementById('trMsg');
-  if (!texto.trim()) { out.value = ''; info.textContent = 'Pega un texto: español → inglés · otros idiomas → español'; msg.textContent = ''; return; }
-  if (texto === trUltimo) return;
+  if (!texto.trim()) { out.value = ''; info.textContent = 'Pega un texto: español → inglés · otros idiomas → español'; msg.textContent = ''; return null; }
+  if (texto === trUltimo) return trUltimoRes;
   const seq = ++trSeq;
   document.getElementById('trCargando').classList.remove('hidden'); msg.textContent = '';
   try {
     const r = API_URL ? await api('traducir', texto) : await trLocal(texto);
     if (seq !== trSeq) return;   // llegó una respuesta vieja: se descarta
-    trUltimo = texto;
+    trUltimo = texto; trUltimoRes = r;
     out.value = r.texto;
     info.innerHTML = `<span class="text-emerald-500 font-medium">${esc(r.origenNombre || 'Detectado')}</span> → <span class="text-emerald-500 font-medium">${esc(r.destinoNombre)}</span>`;
     msg.textContent = r.motor ? `Traducido con ${r.motor}` : '';
+    return r;
   } catch (e) {
-    if (seq === trSeq) msg.textContent = errMsg(e);
+    if (seq === trSeq) { msg.textContent = errMsg(e); out.value = ''; trUltimo = ''; info.textContent = 'No se pudo traducir'; }
+    return null;
   } finally {
     if (seq === trSeq) document.getElementById('trCargando').classList.add('hidden');
   }
@@ -2633,6 +2672,118 @@ function calcCopiar() {
   });
   calcPintar();
 })();
+
+// ---------- WhatsApp Business ----------
+// Abre el chat con el mensaje listo (wa.me); en la app Android 1.5+ se prefiere WhatsApp Business.
+const WA_PLANTILLAS = [
+  ['saludo', 'Saludo', d => `Hola${d.contacto ? ' ' + d.contacto : ''}, ¿cómo está? Le saluda ${d.yo}. ${d.ro ? `Le escribo por su embarque ${d.ro}${d.ruta ? ' (' + d.ruta + ')' : ''}.` : '¿En qué le podemos ayudar?'}`],
+  ['zarpe', 'Zarpe', d => `Hola${d.contacto ? ' ' + d.contacto : ''}, le informamos que su carga${d.ro ? ` del ${d.ro}${d.ruta ? ' (' + d.ruta + ')' : ''}` : ''} ${d.etd ? `tiene zarpe el ${d.etd}` : 'está próxima a zarpar'}${d.eta ? ` y arribo estimado el ${d.eta}` : ''}. Quedamos atentos.`],
+  ['arribo', 'Arribo', d => `Hola${d.contacto ? ' ' + d.contacto : ''}, le informamos que su carga${d.ro ? ` del ${d.ro}${d.ruta ? ' (' + d.ruta + ')' : ''}` : ''} tiene arribo estimado ${d.eta ? 'el ' + d.eta : 'en los próximos días'}. Le avisaremos cualquier novedad.`],
+  ['pago', 'Pago pendiente', d => `Hola${d.contacto ? ' ' + d.contacto : ''}, le recordamos que está pendiente el pago del servicio${d.ro ? ` del ${d.ro}${d.ruta ? ' (' + d.ruta + ')' : ''}` : ''}. ¿Nos confirma la fecha de pago? Muchas gracias.`],
+  ['cotizar', 'Nueva carga', d => `Hola${d.contacto ? ' ' + d.contacto : ''}, ¿tiene alguna carga próxima en la que podamos ayudarle? Con gusto le enviamos una cotización.`],
+];
+let waPlantilla = null;
+const waCli = nombre => { const k = empresaKey(nombre); return k ? CLIENTES.find(c => empresaKey(c.empresa) === k) : null; };
+// De un campo con varios teléfonos ("715-8446 / 994-672920") se toma el celular
+function waCelular(v) {
+  const partes = String(v || '').split(/[\/,;]| y |\bax\b|\banexo\b/i).map(x => x.trim()).filter(x => /\d{6}/.test(x.replace(/\D/g, '')));
+  return partes.find(x => /^(\+?51)?9\d{8}$/.test(x.replace(/[^\d+]/g, ''))) || partes[0] || '';
+}
+function waNumero(v) {
+  let n = waCelular(v).replace(/[^\d+]/g, '').replace(/^\+/, '').replace(/^00/, '');
+  if (n.length === 9 && n.startsWith('9')) n = '51' + n;   // celular de Perú
+  return n;
+}
+// Busca por razón social o por nombre del contacto; muestra empresa, contacto y número
+function waBuscar(txt) {
+  const q = jvNorm(txt).replace(/[^a-z0-9 ]/g, ' ').trim();
+  if (!q) return [];
+  const ws = q.split(/\s+/), dig = txt.replace(/\D/g, '');
+  const vistos = new Set(), out = [];
+  const lista = [...CLIENTES.map(c => ({ empresa: c.empresa, contacto: c.contacto || '', celular: c.celular || '' })),
+                 ...DATA.map(r => ({ empresa: r.consignatario, contacto: '', celular: '' }))];
+  for (const c of lista) {
+    const k = empresaKey(c.empresa); if (!k || vistos.has(k)) continue;
+    const e = jvNorm(c.empresa), ct = jvNorm(c.contacto);
+    let p = 0;
+    if (ws.every(w => e.includes(w))) p = e.startsWith(q) ? 3 : 2;
+    else if (c.contacto && ws.every(w => ct.includes(w))) p = 2;
+    else if (dig.length >= 4 && String(c.celular).replace(/\D/g, '').includes(dig)) p = 2;
+    if (p) { vistos.add(k); out.push({ ...c, p }); }
+  }
+  return out.sort((a, b) => b.p - a.p || a.empresa.localeCompare(b.empresa)).slice(0, 8);
+}
+function waSugerir() {
+  const box = document.getElementById('waSugerencias'), r = waBuscar(document.getElementById('waCliente').value);
+  if (!r.length) { box.classList.add('hidden'); return; }
+  box.innerHTML = r.map((c, i) => `<button type="button" data-i="${i}" class="block w-full text-left px-3 py-2 rounded-none hover:bg-slate-100 border-b border-slate-200 last:border-0">
+      <span class="block text-sm text-slate-800 font-medium truncate">${esc(c.empresa)}</span>
+      <span class="block text-[11px] text-slate-500 truncate">${esc(c.contacto || 'Sin contacto')} · ${c.celular ? esc(c.celular) : 'sin número'}</span></button>`).join('');
+  box.onclick = e => { const b = e.target.closest('[data-i]'); if (b) { waElegirCliente(r[Number(b.dataset.i)].empresa); box.classList.add('hidden'); } };
+  box.classList.remove('hidden');
+}
+function waPreparar() {
+  document.getElementById('waPlantillas').innerHTML = WA_PLANTILLAS.map(([k, l]) =>
+    `<button type="button" data-wap="${k}" onclick="waUsarPlantilla('${k}')" class="text-[11px] border border-slate-200 px-2.5 py-0.5 ${waPlantilla === k ? 'nav-pill active' : 'text-slate-600'}">${l}</button>`).join('');
+}
+function waElegirCliente(nombre, ro) {
+  const inp = document.getElementById('waCliente'); inp.value = nombre || '';
+  const c = waCli(nombre);
+  document.getElementById('waNumero').value = c && c.celular ? waCelular(c.celular) : '';
+  document.getElementById('waContacto').innerHTML = c ? `<span class="text-emerald-500">${esc(c.contacto || 'Sin contacto')}</span> · ${esc(c.celular || 'sin celular registrado')}` : (nombre ? 'Sin ficha en la BD de clientes: escribe el número.' : '');
+  const k = empresaKey(nombre);
+  const ros = k ? DATA.filter(r => empresaKey(r.consignatario) === k).sort((a, b) => (a.estado === 'ABIERTA' ? 0 : 1) - (b.estado === 'ABIERTA' ? 0 : 1) || String(b.ro).localeCompare(String(a.ro))) : [];
+  document.getElementById('waRO').innerHTML = '<option value="">Sin RO</option>' + ros.slice(0, 40).map(r =>
+    `<option value="${esc(r.ro)}">RO ${esc(r.ro)} · ${esc(r.ruta || '')}${r.estado === 'ABIERTA' ? ' · abierta' : ''}${r.eta ? ' · ETA ' + esc(r.eta) : ''}</option>`).join('');
+  const abierta = ros.find(r => r.estado === 'ABIERTA');
+  document.getElementById('waRO').value = ro || (abierta ? abierta.ro : '');
+  if (waPlantilla) waUsarPlantilla(waPlantilla);
+}
+function waDatos() {
+  const c = waCli(document.getElementById('waCliente').value);
+  const r = DATA.find(x => x.ro === document.getElementById('waRO').value);
+  const contacto = c && c.contacto ? String(c.contacto).split(/[\/,;]| y /)[0].trim().split(' ')[0] : '';
+  return { contacto: contacto ? contacto.charAt(0).toUpperCase() + contacto.slice(1).toLowerCase() : '', yo: (SESSION && SESSION.nombre) || 'su agente de carga',
+           ro: r ? 'RO ' + r.ro : '', ruta: r ? String(r.ruta || '').replace(/→|->/g, ' - ') : '', etd: r ? r.etd : '', eta: r ? r.eta : '' };
+}
+function waUsarPlantilla(k) {
+  const p = WA_PLANTILLAS.find(x => x[0] === k); if (!p) return;
+  waPlantilla = k;
+  document.getElementById('waMsg').value = p[2](waDatos());
+  document.querySelectorAll('[data-wap]').forEach(b => { const on = b.dataset.wap === k; b.classList.toggle('nav-pill', on); b.classList.toggle('active', on); b.classList.toggle('text-slate-600', !on); });
+}
+function waAvisar(t) { const m = document.getElementById('waMsgInfo'); m.textContent = t; }
+function waAbrir(numero, texto) {
+  if (window.AndroidApp && window.AndroidApp.abrirWhatsApp) { AndroidApp.abrirWhatsApp(numero, texto); return; }
+  const url = numero ? `https://wa.me/${numero}${texto ? '?text=' + encodeURIComponent(texto) : ''}` : 'https://web.whatsapp.com/';
+  if (window.AndroidApp) location.href = url; else window.open(url, '_blank', 'noopener');
+}
+function waEnviar() {
+  const n = waNumero(document.getElementById('waNumero').value), t = document.getElementById('waMsg').value.trim();
+  if (n.length < 8) {
+    waAvisar(n.length === 7 ? 'Ese número parece un teléfono fijo; WhatsApp necesita un celular. Escríbelo en Número.' : 'Escribe un número válido (con código de país si no es de Perú).');
+    document.getElementById('waNumero').focus(); return;
+  }
+  waAbrir(n, t);
+  waAvisar('Abriendo WhatsApp… revisa el mensaje y envíalo.');
+}
+function waSoloApp() { waAbrir('', ''); }
+function waCopiar() { wgCopiar(document.getElementById('waMsg').value, document.getElementById('waMsgInfo'), 'Mensaje copiado.'); }
+(function waInit() {
+  const inp = document.getElementById('waCliente');
+  inp.addEventListener('input', waSugerir);
+  inp.addEventListener('focus', waSugerir);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const r = waBuscar(inp.value); if (r.length) { waElegirCliente(r[0].empresa); document.getElementById('waSugerencias').classList.add('hidden'); } } });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#waSugerencias') && e.target !== inp) document.getElementById('waSugerencias').classList.add('hidden'); });
+  document.getElementById('waRO').addEventListener('change', () => { if (waPlantilla) waUsarPlantilla(waPlantilla); });
+  document.getElementById('waMsg').addEventListener('input', () => { waPlantilla = null; });
+})();
+
+// ---------- Para Jarvis ----------
+function wgAbrir(tab) {
+  if (window.innerWidth >= 640) document.getElementById('wgDialBox').classList.remove('hidden');
+  WG.tab = tab; wgToggle(true); wgTab(tab);
+}
 
 // ============ JARVIS: ASISTENTE DE VOZ (Web Speech API del navegador, sin costo) ============
 const JV = { voice: null, rate: 1, rec: null, listening: false, speaking: false };
@@ -3083,11 +3234,70 @@ function jvClienteObs(nombre) {
 }
 
 // ---- Interpretación de preguntas ----
-const JV_AYUDA = 'Puedes preguntarme por un RO (por ejemplo: RO 54872, o su naviera, ETA, seguro o comisión); por un cliente (sus RO abiertos, sus datos, pagos pendientes u observaciones); ranking de clientes del mes, del trimestre o del año; el estado de un cliente por su nombre; qué cobros tengo; quién no ha pagado; qué llega esta semana; qué se cerró esta semana; qué RO no tienen ETD o ETA; seguros por gestionar; datos faltantes; o un RO por su número. Y si quieres, te cuento un chiste.';
+const JV_AYUDA = 'También abro herramientas: di traduce seguido del texto, calcula 120 por 3 más 15, abre la calculadora, o WhatsApp a un cliente. Puedes preguntarme por un RO (por ejemplo: RO 54872, o su naviera, ETA, seguro o comisión); por un cliente (sus RO abiertos, sus datos, pagos pendientes u observaciones); ranking de clientes del mes, del trimestre o del año; el estado de un cliente por su nombre; qué cobros tengo; quién no ha pagado; qué llega esta semana; qué se cerró esta semana; qué RO no tienen ETD o ETA; seguros por gestionar; datos faltantes; o un RO por su número. Y si quieres, te cuento un chiste.';
+// ---- Herramientas del globo: traductor, calculadora y WhatsApp ----
+const JV_TOOL_TXT = { trad: 'Abro el traductor. Pega el texto y te lo traduzco.', calc: 'Abro la calculadora.', wa: 'Abro WhatsApp Business. Elige el cliente y la plantilla.' };
+function jvHerramienta(t) { wgAbrir(t); jvSay(JV_TOOL_TXT[t]); }
+function jvNumVoz(n) {
+  if (!Number.isFinite(n)) return 'un error: no se puede dividir entre cero';
+  const r = Math.round(n * 100) / 100;
+  return (r < 0 ? 'menos ' : '') + String(Math.abs(r)).replace('.', ' coma ');
+}
+function jvCalcular(q) {
+  let e = ' ' + q.replace(/^.*?\b(calcula(me)?|cuanto es|cuanto son|cuanto da|resuelve)\b/, '') + ' ';
+  e = e.replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2').replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/(\d),(\d)/g, '$1.$2')
+       .replace(/por ?ciento|%/g, '%').replace(/dividido (entre|por)|\bentre\b|÷|\//g, '÷')
+       .replace(/multiplicado por|\bpor\b|\bx\b|\*|×/g, '×').replace(/\bmas\b|\+/g, '+').replace(/\bmenos\b|-|−/g, '−')
+       .replace(/[^\d.%÷×+−]/g, '');
+  if (!/\d/.test(e)) return null;
+  try { const res = calcEval(e); CALC.expr = e; CALC.res = res; CALC.hist.push(`${e} = ${calcFmt(res)}`); calcPintar(); return { e, res }; } catch (er) { return null; }
+}
+async function jvHerramientasVoz(texto, q) {
+  // "traduce …": el texto se toma tal cual (con mayúsculas y tildes)
+  const crudo = texto.replace(/^\s*(oye\s+)?jarvis[,\s]*/i, '');
+  const mt = crudo.match(/^\s*(tradu[cz][ei]?(me|lo|r)?|tradúce(me|lo)?)\b[\s,:]*(esto|lo siguiente|al (ingles|inglés|español|espanol))?[\s,:]*(.*)$/is);
+  if (mt) {
+    const t = mt[6].trim();
+    wgAbrir('trad');
+    if (!t) return (JV_TOOL_TXT.trad);
+    document.getElementById('trIn').value = t.slice(0, 5000);
+    document.getElementById('trCount').textContent = `${Math.min(t.length, 5000)} / 5000`;
+    const r = await trTraducir();
+    return r && r.texto ? `Listo, lo traduje del ${String(r.origenNombre || 'idioma detectado').toLowerCase()} al ${String(r.destinoNombre).toLowerCase()}. Está en el traductor para copiarlo.`
+                        : (document.getElementById('trMsg').textContent || 'No pude traducirlo.');
+  }
+  if (/^(calcula|cuanto (es|son|da)|resuelve)\b/.test(q) || (/\d/.test(q) && /(\bmas\b|\bmenos\b|\bpor\b|entre|dividido|por ?ciento|[+×÷*\/])/.test(q) && /^(cuanto|calcul|\d)/.test(q))) {
+    const r = jvCalcular(q);
+    if (r) { wgAbrir('calc'); return (`Son ${jvNumVoz(r.res)}.`); }
+    if (/^calcula/.test(q)) { wgAbrir('calc'); return ('No entendí la operación. Te dejo la calculadora abierta.'); }
+  }
+  if (/(whats ?app|guasap|wasap|wassap|whatsapp business)/.test(q)) {
+    wgAbrir('wa');
+    const sin = q.replace(/\b(whats ?app( business)?|guasap|wasap|wassap|abre|abrir|enviale|envia|manda(le)?|escribe(le)?|mensaje|por|a|al|de|con)\b/g, ' ');
+    const clave = sin.split(/\s+/).filter(w => w.length >= 3 && !/^(un|una|uno|el|la|los|las|para|que|cliente|chat)$/.test(w)).join(' ');
+    let cli = clave ? jvBuscarCliente(clave) : [];
+    if (!cli.length && clave) cli = waBuscar(clave).filter(c => c.contacto).map(c => c.empresa);   // por nombre del contacto
+    const ros = jvBuscarRO(q);
+    const nombre = ros.length === 1 ? ros[0].consignatario : cli.length === 1 ? cli[0] : '';
+    if (!nombre) return (cli.length > 1 ? `Abrí WhatsApp. ¿A qué cliente? Encontré: ${jvLista(cli.slice(0, 4))}.` : JV_TOOL_TXT.wa);
+    waElegirCliente(nombre, ros.length === 1 ? ros[0].ro : '');
+    const pl = /(pag|cobr|deb)/.test(q) ? 'pago' : /(arrib|lleg|eta)/.test(q) ? 'arribo' : /(zarp|etd|sal)/.test(q) ? 'zarpe' : /(cotiz|nueva carga)/.test(q) ? 'cotizar' : 'saludo';
+    waUsarPlantilla(pl);
+    const c = waCli(nombre);
+    return (`Listo: mensaje de ${WA_PLANTILLAS.find(x => x[0] === pl)[1].toLowerCase()} para ${nombre}${c && c.celular ? '' : ', pero no tiene celular registrado; escribe el número'}. Revísalo y toca Enviar por WhatsApp.`);
+  }
+  if (/(traductor|calculadora|herramientas)/.test(q) && /(abre|abrir|muestra|mostrar|usa|usar|quiero|necesito|^traductor|^calculadora|^herramientas)/.test(q)) {
+    const t = /traductor/.test(q) ? 'trad' : /calculadora/.test(q) ? 'calc' : WG.tab;
+    wgAbrir(t); return JV_TOOL_TXT[t];
+  }
+  return null;
+}
 async function jvAsk(texto) {
   jvBubble(texto, 'user');
   const q = jvNorm(texto).replace(/^\s*(oye\s+)?jarvis[,\s]*/, '');
-  if (/\b(para|parar|silencio|callate|detente|stop)\b/.test(q)) return jvStop();
+  const h = await jvHerramientasVoz(texto, q);
+  if (h) return jvSay(h);
+  if (/^(ya\s+)?(para|parar|silencio|callate|detente|stop|basta|alto)\b/.test(q.trim()) && q.trim().split(/\s+/).length <= 4) return jvStop();   // solo como orden, no en medio de una frase
   if (/(ayuda|que puedes|que sabes)/.test(q)) return jvSay(JV_AYUDA);
   for (const [re, f] of JV_CHARLA) if (re.test(q.trim())) return jvSay(f());
   if (/(ranking|mejores clientes|top|quien (cierra|compra) mas|clientes que mas)/.test(q)) return jvSay(jvRanking(q));
