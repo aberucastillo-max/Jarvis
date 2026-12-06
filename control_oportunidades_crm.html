@@ -516,33 +516,55 @@
   </div>
 </div>
 
-<!-- REPORTE POR BROKER (ventana flotante) -->
+<!-- REPORTE POR BROKER (ventana flotante en dos pasos: filtros → reporte) -->
 <div id="brModal" class="hidden fixed inset-0 z-50">
   <div class="absolute inset-0 bg-slate-900/70" onclick="closeBrokerReport()"></div>
-  <div class="relative max-w-5xl mx-auto my-6 px-3">
-    <div class="bg-card rounded-xl card shadow-xl flex flex-col max-h-[calc(100vh-3rem)]">
+
+  <!-- PASO 1: filtros y columnas -->
+  <div id="brPaso1" class="relative max-w-lg mx-auto my-10 px-3">
+    <div class="bg-card rounded-xl card shadow-xl">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
         <div><h2 class="text-lg font-semibold">Reporte por broker</h2>
-          <p class="text-xs text-slate-500">Marca o quita las RO que van en el reporte.</p></div>
+          <p class="text-xs text-slate-500">Elige el broker, los filtros y las columnas del reporte.</p></div>
         <button type="button" onclick="closeBrokerReport()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
       </div>
-      <div class="px-5 py-3 grid grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_auto] gap-2 items-end border-b border-slate-200">
-        <div class="col-span-2 md:col-span-1"><label class="block text-[11px] text-slate-500 mb-0.5">Broker</label>
-          <input id="brBuscar" autocomplete="off" placeholder="Filtrar brokers…" class="w-full rounded-lg px-3 py-1.5 text-sm mb-1">
+      <div class="p-5 space-y-4">
+        <div><label class="block text-[11px] text-slate-500 mb-0.5">Broker</label>
+          <input id="brBuscar" autocomplete="off" placeholder="Filtrar brokers…" class="w-full rounded-lg px-3 py-1.5 text-sm mb-1.5">
           <select id="brBroker" class="w-full rounded-lg px-3 py-1.5 text-sm"></select></div>
-        <div><label class="block text-[11px] text-slate-500 mb-0.5">Estado</label>
-          <select id="brEstado" class="w-full rounded-lg px-3 py-1.5 text-sm"><option value="">Todas</option><option value="ABIERTA" selected>Abiertas</option><option value="CERRADA">Cerradas</option></select></div>
         <div><label class="block text-[11px] text-slate-500 mb-0.5">Cierre</label>
           <select id="brPeriodo" class="w-full rounded-lg px-3 py-1.5 text-sm"><option value="0">Todo</option><option value="30">Último mes</option><option value="90">Últimos 3 meses</option><option value="365">Último año</option></select></div>
-        <label class="col-span-2 md:col-span-1 flex items-center gap-2 text-xs text-slate-600 pb-1.5"><input id="brPend" type="checkbox"> Solo comisión broker por cobrar</label>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] uppercase text-slate-500">Columnas del reporte</span>
+            <label class="flex items-center gap-1.5 text-xs text-slate-500"><input id="brColTodas" type="checkbox" checked> Todas</label>
+          </div>
+          <div id="brColumnas" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+        <p id="brPrevia" class="text-xs text-slate-500"></p>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeBrokerReport()" class="text-sm border border-slate-200 px-4 py-1.5">Cancelar</button>
+          <button type="button" onclick="brVerReporte()" class="text-sm btn-primary px-5 py-1.5">Ver reporte</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 2: reporte (sin filtros) -->
+  <div id="brPaso2" class="hidden relative max-w-5xl mx-auto my-6 px-3">
+    <div class="bg-card rounded-xl card shadow-xl flex flex-col max-h-[calc(100vh-3rem)]">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="min-w-0"><h2 id="brTitulo" class="text-lg font-semibold truncate">Reporte</h2>
+          <p id="brSub" class="text-xs text-slate-500">Marca o quita las RO que van en el reporte.</p></div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="brVolver()" class="text-xs border border-slate-200 px-3 py-1.5 flex items-center gap-1.5">
+            <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Filtros</button>
+          <button type="button" onclick="closeBrokerReport()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+        </div>
       </div>
       <div class="flex-1 overflow-auto">
         <table class="w-full text-sm">
-          <thead class="sticky top-0 bg-card text-[11px] uppercase text-slate-500"><tr class="border-b border-slate-200">
-            <th class="px-3 py-2 w-8"><input id="brTodos" type="checkbox" title="Marcar o quitar todas" checked></th>
-            <th class="text-left px-2 py-2">RO</th><th class="text-left px-2 py-2">ETD</th><th class="text-left px-2 py-2">ETA</th>
-            <th class="text-left px-2 py-2">Servicio</th><th class="text-right px-2 py-2">Comisión</th>
-            <th class="text-left px-2 py-2">Ruta</th><th class="text-left px-2 py-2">Cantidad</th></tr></thead>
+          <thead class="sticky top-0 bg-card text-[11px] uppercase text-slate-500"><tr id="brHead" class="border-b border-slate-200"></tr></thead>
           <tbody id="brBody" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
@@ -2257,13 +2279,17 @@ function verNovedadesPendientes() {
   if (vista) setTimeout(() => verAbrir(VER), 600);   // la primera vez que se usa la app no se interrumpe
 }
 
-// ============ REPORTE POR BROKER: RO marcables, copiar como imagen y exportar a Excel ============
-const BR = { quitados: new Set() };
+// ============ REPORTE POR BROKER: filtros y columnas → RO marcables → imagen o Excel ============
+// [encabezado, clave, ancho en la imagen, alineada a la derecha]
+const BR_COLS = [['RO', 'ro', 90], ['ETD', 'etd', 92], ['ETA', 'eta', 92], ['Servicio', 'servicio', 150], ['Comisión', 'com', 120, true], ['Ruta', 'ruta', 190], ['Cantidad', 'cantidad', 130]];
+const BR = { quitados: new Set(), cols: new Set(BR_COLS.map(c => c[1])) };
 const brComision = r => {
   const n = Number(r.comisionBroker) || 0;
   if (n > 0) return { num: n, txt: fmt$(n) + (r.comisionBrokerIgv === 'SI' ? ' + IGV' : '') };
   return { num: 0, txt: r.comisionBrokerTexto || '—' };
 };
+const brValor = (r, k) => k === 'com' ? brComision(r).txt : String(r[k] || '—');
+const brColsActivas = () => BR_COLS.filter(c => BR.cols.has(c[1]));
 function brBrokers() {
   const m = new Map();
   DATA.forEach(r => { const b = String(r.broker || '').trim(); if (b) m.set(b, (m.get(b) || 0) + 1); });
@@ -2277,52 +2303,86 @@ function brPintarBrokers() {
   if (lista.some(([b]) => b === actual)) sel.value = actual;
 }
 function brFilas() {
-  const b = document.getElementById('brBroker').value, est = document.getElementById('brEstado').value;
-  const dias = Number(document.getElementById('brPeriodo').value), pend = document.getElementById('brPend').checked;
+  const b = document.getElementById('brBroker').value, dias = Number(document.getElementById('brPeriodo').value);
   const desde = dias ? Date.now() - dias * 864e5 : 0;
-  return DATA.filter(r => String(r.broker || '').trim() === b && (!est || r.estado === est)
-      && (!desde || ((parseDate(r.cierre) || 0) >= desde))
-      && (!pend || cobroInfo(r).broker.saldo > 0))
+  return DATA.filter(r => String(r.broker || '').trim() === b && (!desde || ((parseDate(r.cierre) || 0) >= desde)))
     .sort((x, y) => (parseDate(x.etd) || parseDate(x.cierre) || 0) - (parseDate(y.etd) || parseDate(y.cierre) || 0));
 }
 const brMarcadas = () => brFilas().filter(r => !BR.quitados.has(r.ro));
-function brPintar() {
-  const filas = brFilas();
-  document.getElementById('brBody').innerHTML = filas.map(r => {
-    const on = !BR.quitados.has(r.ro), c = brComision(r);
-    return `<tr class="${on ? '' : 'opacity-40'}">
-      <td class="px-3 py-1.5"><input type="checkbox" data-ro="${esc(r.ro)}" ${on ? 'checked' : ''} onchange="brMarcar(this.dataset.ro, this.checked)"></td>
-      <td class="px-2 py-1.5 font-semibold text-slate-800 whitespace-nowrap">${esc(r.ro)}</td>
-      <td class="px-2 py-1.5 whitespace-nowrap">${esc(r.etd || '—')}</td><td class="px-2 py-1.5 whitespace-nowrap">${esc(r.eta || '—')}</td>
-      <td class="px-2 py-1.5">${esc(r.servicio || '—')}</td><td class="px-2 py-1.5 text-right whitespace-nowrap">${esc(c.txt)}</td>
-      <td class="px-2 py-1.5">${esc(r.ruta || '—')}</td><td class="px-2 py-1.5">${esc(r.cantidad || '—')}</td></tr>`;
-  }).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-500 text-sm">No hay RO de este broker con esos filtros.</td></tr>';
-  const m = brMarcadas();
-  document.getElementById('brTodos').checked = filas.length > 0 && m.length === filas.length;
-  document.getElementById('brTodos').indeterminate = m.length > 0 && m.length < filas.length;
-  document.getElementById('brResumen').textContent = `${m.length} de ${filas.length} RO en el reporte · comisión ${fmt$(sum(m, r => brComision(r).num))}`;
+
+// ---- Paso 1: filtros y columnas ----
+function brPintarColumnas() {
+  document.getElementById('brColumnas').innerHTML = BR_COLS.map(([h, k]) =>
+    `<label class="flex items-center gap-2 text-sm text-slate-700 rounded-lg border border-slate-200 px-3 py-1.5"><input type="checkbox" data-col="${k}" ${BR.cols.has(k) ? 'checked' : ''}> ${h}</label>`).join('');
+  document.getElementById('brColTodas').checked = BR.cols.size === BR_COLS.length;
 }
-function brMarcar(ro, on) { if (on) BR.quitados.delete(ro); else BR.quitados.add(ro); brPintar(); }
+function brPrevia() {
+  const n = document.getElementById('brBroker').value ? brFilas().length : 0;
+  document.getElementById('brPrevia').textContent = document.getElementById('brBroker').value
+    ? `${n} RO de ${document.getElementById('brBroker').value} con estos filtros · ${BR.cols.size} columnas.` : 'Elige un broker.';
+}
 function openBrokerReport() {
   document.getElementById('brModal').classList.remove('hidden');
   document.body.classList.add('modal-open');
+  brVolver();
+}
+function brVolver() {
+  document.getElementById('brPaso2').classList.add('hidden');
+  document.getElementById('brPaso1').classList.remove('hidden');
+  brPintarBrokers(); brPintarColumnas(); brPrevia();
+}
+function brVerReporte() {
+  const p = document.getElementById('brPrevia');
+  if (!document.getElementById('brBroker').value) { p.textContent = 'Elige un broker.'; return; }
+  if (!BR.cols.size) { p.textContent = 'Marca al menos una columna.'; return; }
+  if (!brFilas().length) { p.textContent = 'No hay RO de este broker con esos filtros.'; return; }
+  BR.quitados.clear();
+  document.getElementById('brPaso1').classList.add('hidden');
+  document.getElementById('brPaso2').classList.remove('hidden');
   document.getElementById('brMsg').textContent = '';
-  brPintarBrokers(); brPintar();
+  const per = document.getElementById('brPeriodo');
+  document.getElementById('brTitulo').textContent = 'Reporte · ' + document.getElementById('brBroker').value;
+  document.getElementById('brSub').textContent = (per.value !== '0' ? 'Cierre: ' + per.options[per.selectedIndex].text.toLowerCase() + ' — ' : '') + 'Marca o quita las RO del reporte.';
+  brPintar();
 }
 function closeBrokerReport() { document.getElementById('brModal').classList.add('hidden'); document.body.classList.remove('modal-open'); }
 (function brInit() {
-  document.getElementById('brBuscar').addEventListener('input', () => { brPintarBrokers(); BR.quitados.clear(); brPintar(); });
-  ['brBroker', 'brEstado', 'brPeriodo', 'brPend'].forEach(id => document.getElementById(id).addEventListener('change', () => { if (id === 'brBroker') BR.quitados.clear(); brPintar(); }));
-  document.getElementById('brTodos').addEventListener('change', e => { brFilas().forEach(r => e.target.checked ? BR.quitados.delete(r.ro) : BR.quitados.add(r.ro)); brPintar(); });
+  document.getElementById('brBuscar').addEventListener('input', () => { brPintarBrokers(); brPrevia(); });
+  ['brBroker', 'brPeriodo'].forEach(id => document.getElementById(id).addEventListener('change', brPrevia));
+  document.getElementById('brColumnas').addEventListener('change', e => {
+    const k = e.target.dataset.col; if (!k) return;
+    if (e.target.checked) BR.cols.add(k); else BR.cols.delete(k);
+    document.getElementById('brColTodas').checked = BR.cols.size === BR_COLS.length; brPrevia();
+  });
+  document.getElementById('brColTodas').addEventListener('change', e => {
+    BR.cols = new Set(e.target.checked ? BR_COLS.map(c => c[1]) : []); brPintarColumnas(); brPrevia();
+  });
 })();
+
+// ---- Paso 2: RO marcables ----
+function brPintar() {
+  const filas = brFilas(), cols = brColsActivas();
+  document.getElementById('brHead').innerHTML = `<th class="px-3 py-2 w-8"><input id="brTodos" type="checkbox" title="Marcar o quitar todas"></th>` +
+    cols.map(([h, , , der]) => `<th class="${der ? 'text-right' : 'text-left'} px-2 py-2">${h}</th>`).join('');
+  document.getElementById('brBody').innerHTML = filas.map(r => {
+    const on = !BR.quitados.has(r.ro);
+    return `<tr class="${on ? '' : 'opacity-40'}">
+      <td class="px-3 py-1.5"><input type="checkbox" data-ro="${esc(r.ro)}" ${on ? 'checked' : ''} onchange="brMarcar(this.dataset.ro, this.checked)"></td>
+      ${cols.map(([, k, , der]) => `<td class="px-2 py-1.5 ${der ? 'text-right whitespace-nowrap' : ''} ${k === 'ro' ? 'font-semibold text-slate-800 whitespace-nowrap' : ''} ${k === 'etd' || k === 'eta' ? 'whitespace-nowrap' : ''}">${esc(brValor(r, k))}</td>`).join('')}</tr>`;
+  }).join('');
+  const m = brMarcadas(), todos = document.getElementById('brTodos');
+  todos.checked = filas.length > 0 && m.length === filas.length;
+  todos.indeterminate = m.length > 0 && m.length < filas.length;
+  todos.onchange = e => { filas.forEach(r => e.target.checked ? BR.quitados.delete(r.ro) : BR.quitados.add(r.ro)); brPintar(); };
+  document.getElementById('brResumen').textContent = `${m.length} de ${filas.length} RO en el reporte` + (BR.cols.has('com') ? ` · comisión ${fmt$(sum(m, r => brComision(r).num))}` : '');
+}
+function brMarcar(ro, on) { if (on) BR.quitados.delete(ro); else BR.quitados.add(ro); brPintar(); }
 function brAviso(t) { const m = document.getElementById('brMsg'); m.textContent = t; setTimeout(() => { if (m.textContent === t) m.textContent = ''; }, 3500); }
-const BR_COLS = [['RO', 'ro', 90], ['ETD', 'etd', 92], ['ETA', 'eta', 92], ['Servicio', 'servicio', 150], ['Comisión', 'com', 120], ['Ruta', 'ruta', 190], ['Cantidad', 'cantidad', 130]];
-const brValor = (r, k) => k === 'com' ? brComision(r).txt : String(r[k] || '—');
 
 // Imagen del reporte dibujada en un lienzo (nítida, sin depender de capturas de pantalla)
 function brLienzo() {
-  const filas = brMarcadas(), broker = document.getElementById('brBroker').value;
-  const W = BR_COLS.reduce((s, c) => s + c[2], 0) + 48, RH = 30, H = 132 + RH * (filas.length + 1) + 56, k = 2;
+  const filas = brMarcadas(), broker = document.getElementById('brBroker').value, cols = brColsActivas();
+  const W = Math.max(560, cols.reduce((s, c) => s + c[2], 0) + 48), RH = 30, H = 132 + RH * (filas.length + 1) + (BR.cols.has('com') ? 56 : 24), k = 2;
   const cv = document.createElement('canvas'); cv.width = W * k; cv.height = H * k;
   const g = cv.getContext('2d'); g.scale(k, k);
   const F = (w, s) => `${w} ${s}px Manrope, system-ui, -apple-system, sans-serif`;
@@ -2335,29 +2395,29 @@ function brLienzo() {
   let y = 116, x = 24;
   g.fillStyle = '#f2f2f2'; g.fillRect(24, y, W - 48, RH);
   g.fillStyle = '#444'; g.font = F(700, 12);
-  BR_COLS.forEach(([h, , w]) => { g.fillText(h.toUpperCase(), h === 'Comisión' ? x + w - 10 - g.measureText(h.toUpperCase()).width : x + 8, y + 19); x += w; });
-  g.font = F(500, 13);
+  cols.forEach(([h, , w, der]) => { const t = h.toUpperCase(); g.fillText(t, der ? x + w - 10 - g.measureText(t).width : x + 8, y + 19); x += w; });
   filas.forEach((r, i) => {
     y += RH; x = 24;
     if (i % 2) { g.fillStyle = '#fafafa'; g.fillRect(24, y, W - 48, RH); }
     g.strokeStyle = '#e6e6e6'; g.beginPath(); g.moveTo(24, y + RH); g.lineTo(W - 24, y + RH); g.stroke();
-    BR_COLS.forEach(([h, key, w]) => {
+    cols.forEach(([, key, w, der]) => {
       let v = brValor(r, key);
       g.fillStyle = key === 'ro' ? '#111' : '#333'; g.font = F(key === 'ro' ? 700 : 500, 13);
       while (g.measureText(v).width > w - 14 && v.length > 2) v = v.slice(0, -2) + '…';
-      g.fillText(v, key === 'com' ? x + w - 10 - g.measureText(v).width : x + 8, y + 20); x += w;
+      g.fillText(v, der ? x + w - 10 - g.measureText(v).width : x + 8, y + 20); x += w;
     });
   });
-  y += RH + 30;
-  g.fillStyle = '#111'; g.font = F(700, 14);
-  const tot = `Total comisión: ${fmt$(sum(filas, r => brComision(r).num))}`;
-  g.fillText(tot, W - 24 - g.measureText(tot).width, y);
+  if (BR.cols.has('com')) {
+    y += RH + 30;
+    g.fillStyle = '#111'; g.font = F(700, 14);
+    const tot = `Total comisión: ${fmt$(sum(filas, r => brComision(r).num))}`;
+    g.fillText(tot, W - 24 - g.measureText(tot).width, y);
+  }
   return cv;
 }
 async function brCopiarImagen() {
   if (!brMarcadas().length) return brAviso('Marca al menos una RO.');
-  const cv = brLienzo();
-  const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+  const blob = await new Promise(res => brLienzo().toBlob(res, 'image/png'));
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
     brAviso('Imagen copiada: pégala en WhatsApp o en el correo.');
@@ -2368,15 +2428,20 @@ async function brCopiarImagen() {
   }
 }
 function brExcel() {
-  const filas = brMarcadas(), broker = document.getElementById('brBroker').value;
+  const filas = brMarcadas(), broker = document.getElementById('brBroker').value, cols = brColsActivas();
   if (!filas.length) return brAviso('Marca al menos una RO.');
-  const aoa = [[`Reporte de operaciones · ${broker}`], [`Emitido el ${fmtDate(hoy())} · ${filas.length} RO`], [],
-    ['RO', 'ETD', 'ETA', 'Servicio', 'Comisión (USD)', 'Detalle comisión', 'Ruta', 'Cantidad'],
-    ...filas.map(r => { const c = brComision(r); return [r.ro, r.etd || '', r.eta || '', r.servicio || '', c.num || '', c.num ? (r.comisionBrokerIgv === 'SI' ? '+ IGV' : '') : (r.comisionBrokerTexto || ''), r.ruta || '', r.cantidad || '']; }),
-    [], ['', '', '', 'Total', sum(filas, r => brComision(r).num)]];
+  const enc = [], anchos = [];
+  cols.forEach(([h, k]) => { if (k === 'com') { enc.push('Comisión (USD)', 'Detalle comisión'); anchos.push(15, 16); } else { enc.push(h); anchos.push(k === 'ruta' ? 26 : k === 'servicio' ? 18 : k === 'cantidad' ? 16 : 12); } });
+  const fila = r => cols.flatMap(([, k]) => {
+    if (k !== 'com') return [r[k] || ''];
+    const c = brComision(r); return [c.num || '', c.num ? (r.comisionBrokerIgv === 'SI' ? '+ IGV' : '') : (r.comisionBrokerTexto || '')];
+  });
+  const aoa = [[`Reporte de operaciones · ${broker}`], [`Emitido el ${fmtDate(hoy())} · ${filas.length} RO`], [], enc, ...filas.map(fila)];
+  const ic = cols.findIndex(c => c[1] === 'com');
+  if (ic >= 0) { const tot = Array(enc.length).fill(''); tot[Math.max(0, ic - 1)] = 'Total'; tot[ic] = sum(filas, r => brComision(r).num); aoa.push([], tot); }
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = [12, 12, 12, 18, 15, 16, 26, 16].map(w => ({ wch: w }));
-  ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } }];
+  ws['!cols'] = anchos.map(w => ({ wch: w }));
+  ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: Math.max(0, enc.length - 1) } }, { s: { r: 1, c: 0 }, e: { r: 1, c: Math.max(0, enc.length - 1) } }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Reporte');
   XLSX.writeFile(wb, `Reporte_${broker.replace(/[^\w-]+/g, '_')}_${toIsoDate(fmtDate(hoy()))}.xlsx`);
   brAviso('Excel descargado.');
