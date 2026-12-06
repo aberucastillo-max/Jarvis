@@ -280,10 +280,10 @@ function parseComisionTexto(t) {
 }
 
 // ---- Seguro: SEGURO (SI/NO) + SEGURO. (estado) ----
-const SEGURO_ESTADOS = ['LISTO', 'PENDIENTE', 'CANCELADO', 'NO APLICA'];
-function seguroLabel(r) { return r.seguroEstado || (r.seguroAplica === 'NO' ? 'NO APLICA' : r.seguroAplica === 'SI' ? 'PENDIENTE' : ''); }
-function seguroPendiente(r) {   // hay que gestionarlo: aplica (o no se sabe) y no está listo, cancelado ni marcado como no aplica
-  return r.estado === 'ABIERTA' && r.seguroAplica !== 'NO' && !['LISTO', 'CANCELADO', 'NO APLICA'].includes(r.seguroEstado);
+const SEGURO_ESTADOS = ['LISTO', 'PENDIENTE', 'NO APLICA'];   // la columna SEGURO. solo admite estos 3
+function seguroLabel(r) { return r.seguroEstado || ''; }
+function seguroPendiente(r) {   // alerta: RO abierto con la columna SEGURO. en blanco
+  return r.estado === 'ABIERTA' && !r.seguroEstado;
 }
 
 // ---- Cobro de comisiones (propia + broker): se cobran cuando el cliente ya pagó el servicio ----
@@ -371,7 +371,7 @@ function rowsFromSheet(json) {
         case 'prioridad': val = /^(si|sí|alta|true|1|x)$/i.test(String(v).trim()); break;
         case 'estado': val = String(v || 'ABIERTA').trim().toUpperCase(); break;
         case 'sino': { const s = normKey(v); val = /^(si|s|aplica|true|1|x)$/.test(s) ? 'SI' : /^(no|n|noaplica|false|0)$/.test(s) ? 'NO' : ''; break; }
-        case 'segEstado': { const s = exactKey(v); val = SEGURO_ESTADOS.includes(s) ? s : s === 'APLICA' ? 'PENDIENTE' : ''; break; }
+        case 'segEstado': { const s = exactKey(v); val = SEGURO_ESTADOS.includes(s) ? s : s === 'APLICA' ? 'PENDIENTE' : s === 'CANCELADO' ? 'NO APLICA' : ''; break; }
         case 'pct': { const n = Number(String(v).replace('%', '').trim()); val = Number.isFinite(n) && String(v).trim() !== '' ? (n > 1 ? n / 100 : n) : ''; break; }
         case 'alertas': val = String(v || '').replace(/[<>]/g, '').split(/[;\n]/).map(x => x.trim()).filter(Boolean); break;
         default: val = String(v ?? '').replace(/[<>]/g, '').trim();
@@ -606,34 +606,37 @@ function showLogin(msg) {
   return new Promise(res => loginWaiters.push(res));
 }
 
-// ---- Cierre de sesión por inactividad (5 minutos) ----
-const IDLE_MS = 5 * 60 * 1000;
-let idleTimer = null, lastActivity = Date.now(), idleArmed = false;
-let lastPing = Date.now();
-function idleReset() {
-  lastActivity = Date.now();
-  // con actividad, se renueva la sesión del servidor como máximo cada 2 minutos
-  if (IS_GAS && getToken() && Date.now() - lastPing > 120000) { lastPing = Date.now(); api('ping').catch(() => {}); }
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(idleLogout, IDLE_MS);
+// ---- Conexión con el servidor: indicador visible (sin cierre de sesión por inactividad) ----
+let CONN = null, connVigilando = false;
+function idleReset() {}   // compatibilidad: ya no hay cierre por inactividad
+function setConexion(ok) {
+  const pill = document.getElementById('connPill');
+  if (pill) pill.classList.remove('hidden');
+  if (CONN === ok) return;
+  CONN = ok;
+  const d = document.getElementById('connDot'), t = document.getElementById('connTxt');
+  if (d) { d.style.background = ok ? '#00d26a' : '#f5c518'; d.style.boxShadow = ok ? '0 0 8px rgba(0,210,106,.85)' : '0 0 8px rgba(245,197,24,.85)'; }
+  if (t) { t.textContent = ok ? 'Conectado' : 'Desconectado'; t.style.color = ok ? '#00d26a' : '#f5c518'; }
+  if (pill) pill.title = ok ? 'Conectado al servidor' : 'Sin conexión con el servidor: los cambios no se guardan hasta reconectar';
 }
-async function idleLogout() {
+async function revisarConexion() {
   if (!IS_GAS || !getToken()) return;
-  try { await gasCall('logout', getToken()); } catch (e) {}
-  clearToken(); SESSION = null;
-  if ('speechSynthesis' in window) try { speechSynthesis.cancel(); } catch (e) {}
-  await showLogin('Sesión cerrada por 5 minutos sin actividad. Ingresa nuevamente.');
-  if (GAS_NATIVE && APP.appUrl) goTo(APP.appUrl); else location.reload();
+  if (!navigator.onLine) return setConexion(false);
+  try { await gasCall('ping', getToken()); setConexion(true); }
+  catch (e) {
+    if (errMsg(e).includes('SESION_EXPIRADA')) { setConexion(true); api('ping').catch(() => {}); }   // hay red; pide ingresar de nuevo
+    else setConexion(false);
+  }
 }
-function armIdle() {
-  if (!IS_GAS || idleArmed) return;
-  idleArmed = true;
-  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => window.addEventListener(ev, idleReset, { passive: true, capture: true }));
-  // Tablet/app bloqueada o en segundo plano: al volver se revisa el tiempo transcurrido
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && Date.now() - lastActivity >= IDLE_MS) idleLogout(); else if (document.visibilityState === 'visible') idleReset();
-  });
-  idleReset();
+function vigilarConexion() {
+  if (!IS_GAS || connVigilando) return;
+  connVigilando = true;
+  setConexion(navigator.onLine);
+  setInterval(revisarConexion, 60000);   // latido cada minuto (también mantiene viva la sesión)
+  window.addEventListener('online', revisarConexion);
+  window.addEventListener('offline', () => setConexion(false));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revisarConexion(); });
+  revisarConexion();
 }
 
 async function loadAllData() {
@@ -641,7 +644,7 @@ async function loadAllData() {
   if (!getToken()) await showLogin();
   const res = await api('getData');
   SESSION = res.user;
-  armIdle();
+  vigilarConexion();
   APP = { appUrl: res.appUrl, sheetUrl: res.sheetUrl, config: res.config || {} };
   CLIENTES = clientesFromSheet(res.clientes || []);
   return rowsFromSheet(res.rows);
@@ -693,7 +696,7 @@ function applySessionUI() {
   const imp = document.getElementById('btnImport');
   const sheet = document.getElementById('lnkSheet');
   if (IS_GAS && SESSION) {
-    if (badge) badge.textContent = `${GAS_NATIVE ? 'Google Sheets' : 'En línea'} · ${SESSION.nombre} (${SESSION.rol})`;
+    if (badge) badge.textContent = `${GAS_NATIVE ? 'Google Sheets · ' : ''}${SESSION.nombre} (${SESSION.rol})`;
     if (av) { av.textContent = SESSION.nombre.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(); av.title = SESSION.nombre; }
     if (out) out.classList.remove('hidden');
     if (imp) imp.classList.add('hidden');

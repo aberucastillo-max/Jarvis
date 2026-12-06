@@ -67,7 +67,7 @@
       <div class="w-9 h-9 rounded-lg btn-primary flex items-center justify-center text-[11px] font-bold tracking-tight">CRM</div>
       <div>
         <h1 class="text-lg font-semibold leading-tight">Control de Oportunidades</h1>
-        <p class="text-xs text-slate-400">CRM · Agente de Carga Internacional · <span id="modeBadge" class="text-sky-300">Cargando…</span> <button id="appVersion" type="button" title="Novedades de la versión" class="hidden ml-1 px-2 py-0.5 text-[10px] font-semibold text-emerald-500 border border-emerald-500/50 hover:bg-emerald-500/10"></button></p>
+        <p class="text-xs text-slate-400">CRM · Agente de Carga Internacional · <span id="modeBadge" class="text-sky-300">Cargando…</span> <span id="connPill" class="hidden inline-flex items-center gap-1.5 ml-1 align-middle text-[10px] font-semibold"><span id="connDot" class="w-2.5 h-2.5 rounded-full" style="background:#6e6e6e"></span><span id="connTxt">Conectando…</span></span> <button id="appVersion" type="button" title="Novedades de la versión" class="hidden ml-1 px-2 py-0.5 text-[10px] font-semibold text-emerald-500 border border-emerald-500/50 hover:bg-emerald-500/10"></button></p>
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-2">
@@ -97,117 +97,36 @@
   </div>
 </nav>
 <nav class="lg:hidden fixed bottom-3 inset-x-3 z-40 bg-card card rounded-xl px-2 py-2 flex justify-around">
-  <button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] active" data-nav="resumen" onclick="setView('resumen')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Inicio</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="operaciones" onclick="setView('operaciones')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>RO</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="seguimiento" onclick="setView('seguimiento')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14h2"/></svg></span>Cobros</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="clientes" onclick="setView('clientes')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span>Clientes</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="calendario" onclick="goTo(pageUrl('gantt'))"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>ETD/ETA</button>
+  <button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] active" data-nav="resumen" onclick="setView('resumen')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Inicio</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="operaciones" onclick="setView('operaciones')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>RO</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="seguimiento" onclick="setView('seguimiento')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>Alertas</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="clientes" onclick="setView('clientes')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span>Clientes</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="calendario" onclick="goTo(pageUrl('gantt'))"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>ETD/ETA</button>
 </nav>
 
 <div id="appGrid" class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-4 lg:items-start">
 
 <!-- PANEL VERTICAL IZQUIERDO -->
 <aside id="sidePanel" class="hidden lg:block mb-4 lg:mb-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto space-y-4">
-  <div class="bg-card rounded-xl card p-4">
-    <h3 class="text-sm font-semibold text-slate-800">Seguimiento</h3>
-    <p class="text-xs text-slate-500 mt-1">Cobro de comisiones, alertas ETA, seguro y datos faltantes. Responde a los filtros de la tabla.</p>
-  </div>
+  <button id="btnBrokerRep" type="button" onclick="openBrokerReport()" class="w-full btn-primary rounded-xl px-4 py-3 text-sm font-semibold flex items-center justify-center gap-2">
+    <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/></svg>
+    Reporte por broker
+  </button>
 
-  <!-- COMISIONES POR COBRAR -->
-  <section class="bg-card rounded-xl card p-4 border-t-4 border-amber-400">
+  <!-- ETD / ETA SIN REGISTRAR -->
+  <section class="bg-card rounded-xl card p-4">
     <div class="flex items-center justify-between gap-2 mb-1">
-      <h4 class="text-sm font-semibold text-slate-700">Comisiones por cobrar</h4>
-      <span id="cobroCount" class="text-xs rounded-full bg-amber-50 text-amber-800 px-2.5 py-1 whitespace-nowrap">0</span>
+      <h4 class="text-sm font-semibold text-slate-700">Alertas ETD / ETA</h4>
+      <span id="etaAlertCount" class="text-xs rounded-full bg-red-50 text-red-700 px-2.5 py-1 whitespace-nowrap">0</span>
     </div>
-    <p class="text-xs text-slate-500 mb-3">El cliente ya pagó el servicio: corresponde cobrar la comisión. Ordenado por días de espera.</p>
-    <ul id="listCobrar" class="space-y-2"></ul>
-    <details class="mt-3">
-      <summary class="text-xs text-slate-500 cursor-pointer">Arribadas esperando pago del cliente (<span id="esperaCount">0</span>)</summary>
-      <ul id="listEspera" class="space-y-2 mt-2"></ul>
-    </details>
-
-    <div id="cobroBox" class="hidden mt-4 border border-amber-200 bg-amber-50/60 rounded-lg p-3">
-      <div class="flex items-start justify-between gap-2 mb-3">
-        <div>
-          <h4 class="text-sm font-semibold text-slate-700">Registrar pago / cobro</h4>
-          <p id="cobroLabel" class="text-xs text-slate-500"></p>
-        </div>
-        <button type="button" onclick="closeCobro()" class="text-xs text-slate-500 hover:text-slate-800">Cerrar</button>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div class="col-span-2">
-          <label class="block text-xs text-slate-500 mb-1">Fecha en que el cliente pagó el servicio</label>
-          <input id="cbPagoCliente" type="date" class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-card">
-        </div>
-        <div>
-          <label id="cbLblPropia" class="block text-xs text-slate-500 mb-1">Comisión propia cobrada (USD)</label>
-          <input id="cbCobrado" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-card">
-        </div>
-        <div>
-          <label class="block text-xs text-slate-500 mb-1">Fecha de cobro</label>
-          <input id="cbFechaCobro" type="date" class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-card">
-        </div>
-        <div>
-          <label id="cbLblBroker" class="block text-xs text-slate-500 mb-1">Comisión broker cobrada (USD)</label>
-          <input id="cbCobradoBroker" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-card">
-        </div>
-        <div>
-          <label class="block text-xs text-slate-500 mb-1">Fecha de cobro broker</label>
-          <input id="cbFechaCobroBroker" type="date" class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-card">
-        </div>
-        <p id="cbSaldo" class="col-span-2 text-xs text-slate-600"></p>
-        <button type="button" onclick="saveCobro(false)" class="bg-white/10 hover:bg-white/15 text-slate-800 rounded-full px-3 py-2 text-sm font-medium">Guardar</button>
-        <button type="button" onclick="saveCobro(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-full px-3 py-2 text-sm font-medium">Cobrada total</button>
-      </div>
-      <p id="cobroFeedback" class="text-xs mt-2 text-slate-600" aria-live="polite"></p>
-    </div>
+    <p class="text-xs text-slate-500 mb-3">RO abiertos sin ETD o sin ETA. Toca uno para registrar la fecha.</p>
+    <ul id="etaAlertsList" class="text-sm space-y-2 max-h-80 overflow-y-auto"></ul>
   </section>
 
-  <!-- ALERTAS ETA -->
+  <!-- SEGURO DE CARGA SIN ESTADO -->
   <section class="bg-card rounded-xl card p-4">
-    <div class="flex items-center justify-between gap-2 mb-3">
-      <h4 class="text-sm font-semibold text-slate-700">Alertas ETA</h4>
-      <span id="etaAlertCount" class="text-xs rounded-full bg-red-50 text-red-700 px-2.5 py-1 whitespace-nowrap">0 alertas</span>
-    </div>
-    <ul id="etaAlertsList" class="text-sm space-y-2 max-h-72 overflow-y-auto"></ul>
-  </section>
-
-  <!-- SEGURO SIN DEFINIR -->
-  <section class="bg-card rounded-xl card p-4">
-    <div class="flex items-center justify-between gap-2 mb-2">
-      <h4 class="text-sm font-semibold text-slate-700">Seguro por gestionar</h4>
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <h4 class="text-sm font-semibold text-slate-700">Seguro de carga</h4>
       <span id="uninsuredCount" class="text-xs rounded-full bg-amber-50 text-amber-700 px-2.5 py-1 whitespace-nowrap">0</span>
     </div>
-    <p class="text-xs text-slate-500 mb-3">Operaciones abiertas con SEGURO = SI (o sin definir) y SEGURO. aún no LISTO.</p>
-    <ul id="listUninsured" class="space-y-2"></ul>
-
-    <div id="insuranceCalculator" class="hidden mt-4 border border-sky-100 bg-sky-50/60 rounded-lg p-3">
-      <div class="flex items-start justify-between gap-2 mb-3">
-        <div>
-          <h4 class="text-sm font-semibold text-slate-700">Calculadora rápida de prima</h4>
-          <p id="calcROLabel" class="text-xs text-slate-500">Selecciona una operación</p>
-        </div>
-        <button type="button" onclick="closeInsuranceCalculator()" class="text-xs text-slate-500 hover:text-slate-800">Cerrar</button>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs text-slate-500 mb-1">Valor asegurado (USD)</label>
-          <input id="insuredValue" type="number" min="0" step="0.01" placeholder="Ej. 25000" class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-card">
-        </div>
-        <div>
-          <label class="block text-xs text-slate-500 mb-1">Tasa (%)</label>
-          <input id="insuranceRate" type="number" min="0" step="0.001" class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-card" value="0.30">
-        </div>
-        <div class="col-span-2">
-          <label class="block text-xs text-slate-500 mb-1">Prima mínima (USD) <span class="text-slate-400">· se guarda</span></label>
-          <input id="insuranceMin" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-card" value="60">
-        </div>
-        <div class="col-span-2">
-          <label class="block text-xs text-slate-500 mb-1">Prima estimada (USD)</label>
-          <input id="premiumResult" type="text" readonly class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-slate-100 font-semibold" value="$0.00">
-          <p id="minApplied" class="hidden text-[11px] text-amber-700 mt-1">Se aplicó la prima mínima.</p>
-        </div>
-        <button type="button" onclick="saveCalculatedInsurance()" class="col-span-2 bg-sky-600 hover:bg-sky-700 text-white rounded-full px-3 py-2 text-sm font-medium">Seguro LISTO · registrar prima</button>
-        <button type="button" onclick="confirmNoInsurance()" class="col-span-2 border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-full px-3 py-2 text-sm font-medium">NO APLICA seguro</button>
-      </div>
-      <p id="insuranceFeedback" class="text-xs mt-2 text-slate-600" aria-live="polite"></p>
-    </div>
+    <p class="text-xs text-slate-500 mb-3">RO abiertos con la columna SEGURO. en blanco. Elige: LISTO, PENDIENTE o NO APLICA.</p>
+    <ul id="listUninsured" class="space-y-2 max-h-80 overflow-y-auto"></ul>
   </section>
 
   <!-- DATOS FALTANTES -->
@@ -428,6 +347,48 @@
   </form>
 </div>
 
+<!-- REGISTRAR PAGO / COBRO (ventana flotante) -->
+<div id="cobroModal" class="hidden fixed inset-0 z-50">
+  <div class="absolute inset-0 bg-slate-900/70" onclick="closeCobro()"></div>
+  <div class="relative max-w-md mx-auto my-16 px-3">
+    <div id="cobroBox" class="bg-card rounded-xl card shadow-xl p-4">
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <h4 class="text-sm font-semibold text-slate-700">Registrar pago / cobro</h4>
+          <p id="cobroLabel" class="text-xs text-slate-500"></p>
+        </div>
+        <button type="button" onclick="closeCobro()" class="text-xs text-slate-500 hover:text-slate-800">Cerrar</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="col-span-2">
+          <label class="block text-xs text-slate-500 mb-1">Fecha en que el cliente pagó el servicio</label>
+          <input id="cbPagoCliente" type="date" class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-card">
+        </div>
+        <div>
+          <label id="cbLblPropia" class="block text-xs text-slate-500 mb-1">Comisión propia cobrada (USD)</label>
+          <input id="cbCobrado" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-card">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Fecha de cobro</label>
+          <input id="cbFechaCobro" type="date" class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-card">
+        </div>
+        <div>
+          <label id="cbLblBroker" class="block text-xs text-slate-500 mb-1">Comisión broker cobrada (USD)</label>
+          <input id="cbCobradoBroker" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-card">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Fecha de cobro broker</label>
+          <input id="cbFechaCobroBroker" type="date" class="w-full border border-slate-200 rounded-full px-3 py-2 text-sm bg-card">
+        </div>
+        <p id="cbSaldo" class="col-span-2 text-xs text-slate-600"></p>
+        <button type="button" onclick="saveCobro(false)" class="bg-white/10 hover:bg-white/15 text-slate-800 rounded-full px-3 py-2 text-sm font-medium">Guardar</button>
+        <button type="button" onclick="saveCobro(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-full px-3 py-2 text-sm font-medium">Cobrada total</button>
+      </div>
+      <p id="cobroFeedback" class="text-xs mt-2 text-slate-600" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL FICHA DE CLIENTE -->
 <div id="cliModal" class="hidden fixed inset-0 z-50">
   <div class="absolute inset-0 bg-slate-900/70" onclick="closeCliModal()"></div>
@@ -551,6 +512,48 @@
         </div>
         <p id="usrMsg" class="sm:col-span-2 text-xs text-slate-600"></p>
       </form>
+    </div>
+  </div>
+</div>
+
+<!-- REPORTE POR BROKER (ventana flotante) -->
+<div id="brModal" class="hidden fixed inset-0 z-50">
+  <div class="absolute inset-0 bg-slate-900/70" onclick="closeBrokerReport()"></div>
+  <div class="relative max-w-5xl mx-auto my-6 px-3">
+    <div class="bg-card rounded-xl card shadow-xl flex flex-col max-h-[calc(100vh-3rem)]">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div><h2 class="text-lg font-semibold">Reporte por broker</h2>
+          <p class="text-xs text-slate-500">Marca o quita las RO que van en el reporte.</p></div>
+        <button type="button" onclick="closeBrokerReport()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="px-5 py-3 grid grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_auto] gap-2 items-end border-b border-slate-200">
+        <div class="col-span-2 md:col-span-1"><label class="block text-[11px] text-slate-500 mb-0.5">Broker</label>
+          <input id="brBuscar" autocomplete="off" placeholder="Filtrar brokers…" class="w-full rounded-lg px-3 py-1.5 text-sm mb-1">
+          <select id="brBroker" class="w-full rounded-lg px-3 py-1.5 text-sm"></select></div>
+        <div><label class="block text-[11px] text-slate-500 mb-0.5">Estado</label>
+          <select id="brEstado" class="w-full rounded-lg px-3 py-1.5 text-sm"><option value="">Todas</option><option value="ABIERTA" selected>Abiertas</option><option value="CERRADA">Cerradas</option></select></div>
+        <div><label class="block text-[11px] text-slate-500 mb-0.5">Cierre</label>
+          <select id="brPeriodo" class="w-full rounded-lg px-3 py-1.5 text-sm"><option value="0">Todo</option><option value="30">Último mes</option><option value="90">Últimos 3 meses</option><option value="365">Último año</option></select></div>
+        <label class="col-span-2 md:col-span-1 flex items-center gap-2 text-xs text-slate-600 pb-1.5"><input id="brPend" type="checkbox"> Solo comisión broker por cobrar</label>
+      </div>
+      <div class="flex-1 overflow-auto">
+        <table class="w-full text-sm">
+          <thead class="sticky top-0 bg-card text-[11px] uppercase text-slate-500"><tr class="border-b border-slate-200">
+            <th class="px-3 py-2 w-8"><input id="brTodos" type="checkbox" title="Marcar o quitar todas" checked></th>
+            <th class="text-left px-2 py-2">RO</th><th class="text-left px-2 py-2">ETD</th><th class="text-left px-2 py-2">ETA</th>
+            <th class="text-left px-2 py-2">Servicio</th><th class="text-right px-2 py-2">Comisión</th>
+            <th class="text-left px-2 py-2">Ruta</th><th class="text-left px-2 py-2">Cantidad</th></tr></thead>
+          <tbody id="brBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <p id="brResumen" class="text-xs text-slate-600"></p>
+        <div class="flex items-center gap-2">
+          <span id="brMsg" class="text-xs text-emerald-600"></span>
+          <button type="button" onclick="brCopiarImagen()" class="text-sm border border-slate-200 px-4 py-1.5">Copiar imagen</button>
+          <button type="button" onclick="brExcel()" class="text-sm btn-primary px-4 py-1.5">Exportar Excel</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -828,10 +831,10 @@ function parseComisionTexto(t) {
 }
 
 // ---- Seguro: SEGURO (SI/NO) + SEGURO. (estado) ----
-const SEGURO_ESTADOS = ['LISTO', 'PENDIENTE', 'CANCELADO', 'NO APLICA'];
-function seguroLabel(r) { return r.seguroEstado || (r.seguroAplica === 'NO' ? 'NO APLICA' : r.seguroAplica === 'SI' ? 'PENDIENTE' : ''); }
-function seguroPendiente(r) {   // hay que gestionarlo: aplica (o no se sabe) y no está listo, cancelado ni marcado como no aplica
-  return r.estado === 'ABIERTA' && r.seguroAplica !== 'NO' && !['LISTO', 'CANCELADO', 'NO APLICA'].includes(r.seguroEstado);
+const SEGURO_ESTADOS = ['LISTO', 'PENDIENTE', 'NO APLICA'];   // la columna SEGURO. solo admite estos 3
+function seguroLabel(r) { return r.seguroEstado || ''; }
+function seguroPendiente(r) {   // alerta: RO abierto con la columna SEGURO. en blanco
+  return r.estado === 'ABIERTA' && !r.seguroEstado;
 }
 
 // ---- Cobro de comisiones (propia + broker): se cobran cuando el cliente ya pagó el servicio ----
@@ -919,7 +922,7 @@ function rowsFromSheet(json) {
         case 'prioridad': val = /^(si|sí|alta|true|1|x)$/i.test(String(v).trim()); break;
         case 'estado': val = String(v || 'ABIERTA').trim().toUpperCase(); break;
         case 'sino': { const s = normKey(v); val = /^(si|s|aplica|true|1|x)$/.test(s) ? 'SI' : /^(no|n|noaplica|false|0)$/.test(s) ? 'NO' : ''; break; }
-        case 'segEstado': { const s = exactKey(v); val = SEGURO_ESTADOS.includes(s) ? s : s === 'APLICA' ? 'PENDIENTE' : ''; break; }
+        case 'segEstado': { const s = exactKey(v); val = SEGURO_ESTADOS.includes(s) ? s : s === 'APLICA' ? 'PENDIENTE' : s === 'CANCELADO' ? 'NO APLICA' : ''; break; }
         case 'pct': { const n = Number(String(v).replace('%', '').trim()); val = Number.isFinite(n) && String(v).trim() !== '' ? (n > 1 ? n / 100 : n) : ''; break; }
         case 'alertas': val = String(v || '').replace(/[<>]/g, '').split(/[;\n]/).map(x => x.trim()).filter(Boolean); break;
         default: val = String(v ?? '').replace(/[<>]/g, '').trim();
@@ -1154,34 +1157,37 @@ function showLogin(msg) {
   return new Promise(res => loginWaiters.push(res));
 }
 
-// ---- Cierre de sesión por inactividad (5 minutos) ----
-const IDLE_MS = 5 * 60 * 1000;
-let idleTimer = null, lastActivity = Date.now(), idleArmed = false;
-let lastPing = Date.now();
-function idleReset() {
-  lastActivity = Date.now();
-  // con actividad, se renueva la sesión del servidor como máximo cada 2 minutos
-  if (IS_GAS && getToken() && Date.now() - lastPing > 120000) { lastPing = Date.now(); api('ping').catch(() => {}); }
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(idleLogout, IDLE_MS);
+// ---- Conexión con el servidor: indicador visible (sin cierre de sesión por inactividad) ----
+let CONN = null, connVigilando = false;
+function idleReset() {}   // compatibilidad: ya no hay cierre por inactividad
+function setConexion(ok) {
+  const pill = document.getElementById('connPill');
+  if (pill) pill.classList.remove('hidden');
+  if (CONN === ok) return;
+  CONN = ok;
+  const d = document.getElementById('connDot'), t = document.getElementById('connTxt');
+  if (d) { d.style.background = ok ? '#00d26a' : '#f5c518'; d.style.boxShadow = ok ? '0 0 8px rgba(0,210,106,.85)' : '0 0 8px rgba(245,197,24,.85)'; }
+  if (t) { t.textContent = ok ? 'Conectado' : 'Desconectado'; t.style.color = ok ? '#00d26a' : '#f5c518'; }
+  if (pill) pill.title = ok ? 'Conectado al servidor' : 'Sin conexión con el servidor: los cambios no se guardan hasta reconectar';
 }
-async function idleLogout() {
+async function revisarConexion() {
   if (!IS_GAS || !getToken()) return;
-  try { await gasCall('logout', getToken()); } catch (e) {}
-  clearToken(); SESSION = null;
-  if ('speechSynthesis' in window) try { speechSynthesis.cancel(); } catch (e) {}
-  await showLogin('Sesión cerrada por 5 minutos sin actividad. Ingresa nuevamente.');
-  if (GAS_NATIVE && APP.appUrl) goTo(APP.appUrl); else location.reload();
+  if (!navigator.onLine) return setConexion(false);
+  try { await gasCall('ping', getToken()); setConexion(true); }
+  catch (e) {
+    if (errMsg(e).includes('SESION_EXPIRADA')) { setConexion(true); api('ping').catch(() => {}); }   // hay red; pide ingresar de nuevo
+    else setConexion(false);
+  }
 }
-function armIdle() {
-  if (!IS_GAS || idleArmed) return;
-  idleArmed = true;
-  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => window.addEventListener(ev, idleReset, { passive: true, capture: true }));
-  // Tablet/app bloqueada o en segundo plano: al volver se revisa el tiempo transcurrido
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && Date.now() - lastActivity >= IDLE_MS) idleLogout(); else if (document.visibilityState === 'visible') idleReset();
-  });
-  idleReset();
+function vigilarConexion() {
+  if (!IS_GAS || connVigilando) return;
+  connVigilando = true;
+  setConexion(navigator.onLine);
+  setInterval(revisarConexion, 60000);   // latido cada minuto (también mantiene viva la sesión)
+  window.addEventListener('online', revisarConexion);
+  window.addEventListener('offline', () => setConexion(false));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revisarConexion(); });
+  revisarConexion();
 }
 
 async function loadAllData() {
@@ -1189,7 +1195,7 @@ async function loadAllData() {
   if (!getToken()) await showLogin();
   const res = await api('getData');
   SESSION = res.user;
-  armIdle();
+  vigilarConexion();
   APP = { appUrl: res.appUrl, sheetUrl: res.sheetUrl, config: res.config || {} };
   CLIENTES = clientesFromSheet(res.clientes || []);
   return rowsFromSheet(res.rows);
@@ -1241,7 +1247,7 @@ function applySessionUI() {
   const imp = document.getElementById('btnImport');
   const sheet = document.getElementById('lnkSheet');
   if (IS_GAS && SESSION) {
-    if (badge) badge.textContent = `${GAS_NATIVE ? 'Google Sheets' : 'En línea'} · ${SESSION.nombre} (${SESSION.rol})`;
+    if (badge) badge.textContent = `${GAS_NATIVE ? 'Google Sheets · ' : ''}${SESSION.nombre} (${SESSION.rol})`;
     if (av) { av.textContent = SESSION.nombre.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(); av.title = SESSION.nombre; }
     if (out) out.classList.remove('hidden');
     if (imp) imp.classList.add('hidden');
@@ -1364,7 +1370,6 @@ function applyFilters() {
   renderKPIs(rows);
   renderMonthly(rows);
   renderCharts(rows);
-  renderCobros(rows);
   renderEtaAlerts(rows);
   renderUninsured(rows);
   renderFaltantes(rows);
@@ -1483,63 +1488,66 @@ function renderMonthly(rows) {
 }
 
 // ============ PANELES IZQUIERDOS ============
-function renderCobros(rows) {
-  const lista = rows.map(r => ({ r, c: cobroInfo(r) })).filter(x => x.c.cobrable).sort((a, b) => b.c.diasDesdePago - a.c.diasDesdePago);
-  document.getElementById('cobroCount').textContent = `${lista.length} · ${fmt$(sum(lista, x => x.c.saldo))}`;
-  const btn = r => canEdit() ? `<button type="button" data-ro="${esc(r.ro)}" onclick="openCobro(this.dataset.ro)" class="shrink-0 text-xs bg-amber-400 hover:bg-amber-300 text-slate-900 font-medium rounded-full px-2.5 py-1.5">Registrar cobro</button>` : '';
-  document.getElementById('listCobrar').innerHTML = lista.map(({ r, c }) => `
-    <li class="rounded-md border px-3 py-2 ${c.diasDesdePago > 30 ? 'border-red-200 bg-red-50/50' : 'border-amber-100 bg-amber-50/40'}">
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <button type="button" data-ro="${esc(r.ro)}" onclick="openModal(this.dataset.ro)" class="text-sky-700 hover:underline font-semibold">RO ${esc(r.ro)}</button>
-          <span class="ml-1 text-sm font-semibold text-slate-800">${fmt$(c.saldo)}</span>
-          <div class="text-xs text-slate-500 truncate">${esc(r.consignatario)} · ${esc(r.broker || 'sin broker')}</div>
-          <span class="inline-block mt-1 text-[11px] rounded px-1.5 py-0.5 ${c.diasDesdePago > 30 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}">Cliente pagó ${esc(r.fechaPagoCliente)} · ${c.diasDesdePago} d</span>
-        </div>
-        ${btn(r)}
-      </div>
-    </li>`).join('') || '<li class="text-xs text-emerald-700 rounded-md bg-emerald-50 px-3 py-3 text-center">No hay comisiones listas para cobrar.</li>';
-
-  const espera = rows.map(r => ({ r, c: cobroInfo(r) })).filter(x => x.c.diasSinPago > 0).sort((a, b) => b.c.diasSinPago - a.c.diasSinPago);
-  document.getElementById('esperaCount').textContent = espera.length;
-  document.getElementById('listEspera').innerHTML = espera.map(({ r, c }) => `
-    <li class="rounded-md border border-violet-100 bg-violet-50/40 px-3 py-2 flex items-start justify-between gap-2">
-      <div class="min-w-0">
-        <span class="font-semibold text-slate-700">RO ${esc(r.ro)}</span> <span class="text-xs text-slate-600">${fmt$(c.saldo)}</span>
-        <div class="text-xs text-slate-500 truncate">${esc(r.consignatario)} · arribó ${esc(r.eta)} (${c.diasSinPago} d)</div>
-      </div>
-      ${canEdit() ? `<button type="button" data-ro="${esc(r.ro)}" onclick="openCobro(this.dataset.ro)" class="shrink-0 text-xs border border-violet-300 text-violet-700 hover:bg-violet-50 rounded-full px-2 py-1">Cliente pagó</button>` : ''}
-    </li>`).join('') || '<li class="text-xs text-slate-400">Ninguna.</li>';
-}
-
+// RO abiertos sin ETD o ETA: se completan aquí mismo
+let etaEditRO = null;
 function renderEtaAlerts(rows) {
-  const alerts = [];
-  rows.forEach(r => (r.alertas || []).filter(a => /eta/i.test(a)).forEach(a => alerts.push({ r, texto: a })));
-  document.getElementById('etaAlertCount').textContent = `${alerts.length} alertas`;
-  document.getElementById('etaAlertsList').innerHTML = alerts.map(({ r, texto }) => `
-    <li class="rounded-md bg-red-50/70 border border-red-100 px-3 py-2">
-      <div class="flex flex-wrap justify-between gap-1">
-        <span class="font-semibold text-slate-700">RO ${esc(r.ro)}</span>
-        <span class="text-xs text-slate-500">${esc(r.ruta)} · ETA ${esc(r.eta)}</span>
-      </div>
-      <div class="text-xs text-slate-500">${esc(r.consignatario)}</div>
-      <div class="text-xs text-red-700 mt-1">• ${esc(texto)}</div>
-    </li>`).join('') || '<li class="text-xs text-emerald-700 rounded-md bg-emerald-50 px-3 py-3">No hay alertas ETA activas.</li>';
+  const list = rows.filter(r => r.estado === 'ABIERTA' && (!parseDate(r.etd) || !parseDate(r.eta)))
+    .sort((a, b) => (parseDate(a.cierre) || 0) - (parseDate(b.cierre) || 0));
+  document.getElementById('etaAlertCount').textContent = `${list.length} RO`;
+  document.getElementById('etaAlertsList').innerHTML = list.map(r => {
+    const sinEtd = !parseDate(r.etd), sinEta = !parseDate(r.eta), abierto = r.ro === etaEditRO;
+    return `<li class="rounded-md border ${abierto ? 'border-sky-300 bg-sky-50/40' : 'border-red-100 bg-red-50/40'} px-3 py-2">
+      <button type="button" data-ro="${esc(r.ro)}" onclick="toggleEtaEdit(this.dataset.ro)" class="w-full text-left rounded-none">
+        <div class="flex justify-between gap-2"><span class="font-semibold text-slate-700">RO ${esc(r.ro)}</span>
+          <span class="flex gap-1">${sinEtd ? '<span class="text-[11px] rounded bg-red-100 text-red-700 px-1.5 py-0.5">Falta ETD</span>' : ''}${sinEta ? '<span class="text-[11px] rounded bg-red-100 text-red-700 px-1.5 py-0.5">Falta ETA</span>' : ''}</span></div>
+        <div class="text-xs text-slate-500 truncate">${esc(r.consignatario)} · ${esc(r.ruta || 'sin ruta')}${!sinEtd ? ' · ETD ' + esc(r.etd) : ''}${!sinEta ? ' · ETA ' + esc(r.eta) : ''}</div>
+      </button>
+      ${abierto ? (canEdit() ? `<div class="grid grid-cols-2 gap-2 mt-2">
+        <div><label class="block text-[11px] text-slate-500 mb-0.5">ETD (zarpe)</label><input id="eaEtd" type="date" value="${toIsoDate(r.etd)}" class="w-full rounded-full px-2 py-1.5 text-sm"></div>
+        <div><label class="block text-[11px] text-slate-500 mb-0.5">ETA (arribo)</label><input id="eaEta" type="date" value="${toIsoDate(r.eta)}" class="w-full rounded-full px-2 py-1.5 text-sm"></div>
+        <p id="eaMsg" class="col-span-2 text-[11px] text-slate-500"></p>
+        <button type="button" onclick="toggleEtaEdit(null)" class="text-xs border border-slate-200 px-3 py-1.5">Cancelar</button>
+        <button type="button" data-ro="${esc(r.ro)}" onclick="saveEtaEdit(this.dataset.ro)" class="text-xs btn-primary px-3 py-1.5">Guardar</button>
+      </div>` : '<p class="text-[11px] text-slate-500 mt-1">Tu usuario es de solo lectura.</p>') : ''}
+    </li>`;
+  }).join('') || '<li class="text-xs text-emerald-700 rounded-md bg-emerald-50 px-3 py-3 text-center">Todos los RO abiertos tienen ETD y ETA.</li>';
+}
+function toggleEtaEdit(ro) {
+  etaEditRO = etaEditRO === ro ? null : ro;
+  renderEtaAlerts(filteredRows());
+  if (etaEditRO) setTimeout(() => { const i = document.getElementById(!parseDate((DATA.find(x => x.ro === ro) || {}).etd) ? 'eaEtd' : 'eaEta'); if (i) i.focus(); }, 30);
+}
+function saveEtaEdit(ro) {
+  const r = DATA.find(x => x.ro === ro); if (!r) return;
+  const etd = normDate(document.getElementById('eaEtd').value), eta = normDate(document.getElementById('eaEta').value);
+  const msg = document.getElementById('eaMsg');
+  if (!etd && !eta) { msg.textContent = 'Ingresa al menos una fecha.'; return; }
+  if (etd && eta && parseDate(eta) < parseDate(etd)) { msg.textContent = 'La ETA no puede ser anterior a la ETD.'; return; }
+  r.etd = etd; r.eta = eta;
+  persist(r, ['etd', 'eta']).catch(e => showImportFeedback('No se guardaron las fechas: ' + errMsg(e), false));
+  etaEditRO = null;
+  applyFilters();
 }
 
+// Seguro de carga: RO abiertos con SEGURO. vacío → LISTO, PENDIENTE o NO APLICA
 function renderUninsured(rows) {
   const sinDef = rows.filter(seguroPendiente);
-  document.getElementById('uninsuredCount').textContent = `${sinDef.length} por gestionar`;
+  document.getElementById('uninsuredCount').textContent = `${sinDef.length} en blanco`;
+  const opt = (r, v) => `<button type="button" data-ro="${esc(r.ro)}" data-v="${v}" onclick="setSeguroEstado(this.dataset.ro, this.dataset.v)" class="text-[11px] ${v === 'LISTO' ? 'btn-primary' : 'border border-slate-200 text-slate-700 hover:bg-slate-50'} px-2.5 py-1">${v}</button>`;
   document.getElementById('listUninsured').innerHTML = sinDef.map(r => `
-    <li class="rounded-md border px-3 py-2 ${r.ro === selectedInsuranceRO ? 'border-sky-300 bg-sky-50/60' : 'border-amber-100 bg-amber-50/40'}">
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <span class="font-semibold text-slate-700">RO ${esc(r.ro)}</span>
-          <div class="text-xs text-slate-500 truncate">${esc(r.consignatario)} · ${esc(r.ruta)} · ${seguroLabel(r) || 'sin definir'}</div>
-        </div>
-        ${canEdit() ? `<button type="button" data-ro="${esc(r.ro)}" onclick="openInsuranceCalculator(this.dataset.ro)" class="shrink-0 text-xs bg-sky-600 hover:bg-sky-700 text-white rounded-full px-3 py-1.5">Definir</button>` : ''}
+    <li class="rounded-md border border-amber-100 bg-amber-50/40 px-3 py-2">
+      <div class="min-w-0">
+        <span class="font-semibold text-slate-700">RO ${esc(r.ro)}</span>
+        <div class="text-xs text-slate-500 truncate">${esc(r.consignatario)} · ${esc(r.ruta || 'sin ruta')}${r.etd ? ' · ETD ' + esc(r.etd) : ''}</div>
       </div>
-    </li>`).join('') || '<li class="text-xs text-emerald-700 rounded-md bg-emerald-50 px-3 py-3 text-center">No hay seguros por gestionar.</li>';
+      ${canEdit() ? `<div class="flex flex-wrap gap-1.5 mt-2">${SEGURO_ESTADOS.map(v => opt(r, v)).join('')}</div>` : ''}
+    </li>`).join('') || '<li class="text-xs text-emerald-700 rounded-md bg-emerald-50 px-3 py-3 text-center">Todos los RO abiertos tienen el seguro definido.</li>';
+}
+function setSeguroEstado(ro, v) {
+  const r = DATA.find(x => x.ro === ro); if (!r || !SEGURO_ESTADOS.includes(v)) return;
+  r.seguroEstado = v; r.seguroAplica = v === 'NO APLICA' ? 'NO' : 'SI';
+  persist(r, ['seguroAplica', 'seguroEstado']).catch(e => showImportFeedback('No se guardó el seguro: ' + errMsg(e), false));
+  applyFilters();
 }
 
 function renderFaltantes(rows) {
@@ -1673,10 +1681,10 @@ function openCobro(ro) {
   document.getElementById('cbLblBroker').textContent = `Comisión broker cobrada (de ${fmt$(c.broker.com)}${c.broker.igv ? ' + IGV' : ''})`;
   document.getElementById('cbSaldo').textContent = `Saldo actual por cobrar: ${fmt$(c.saldo)}`;
   document.getElementById('cobroFeedback').textContent = '';
-  document.getElementById('cobroBox').classList.remove('hidden');
-  document.getElementById('cobroBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  document.getElementById('cobroModal').classList.remove('hidden');
+  document.body.classList.add('modal-open');
 }
-function closeCobro() { document.getElementById('cobroBox').classList.add('hidden'); selectedCobroRO = null; }
+function closeCobro() { document.getElementById('cobroModal').classList.add('hidden'); document.body.classList.remove('modal-open'); selectedCobroRO = null; }
 function saveCobro(total) {
   const r = DATA.find(x => x.ro === selectedCobroRO); if (!r) return;
   const fb = document.getElementById('cobroFeedback');
@@ -1700,88 +1708,8 @@ function saveCobro(total) {
   applyFilters();
 }
 
-// ============ SEGURO (SEGURO. = APLICA / NO APLICA) ============
-let selectedInsuranceRO = null;
-function openInsuranceCalculator(ro) {
-  const r = DATA.find(x => x.ro === ro); if (!r) return;
-  selectedInsuranceRO = ro;
-  document.getElementById('insuranceCalculator').classList.remove('hidden');
-  document.getElementById('calcROLabel').textContent = `RO ${r.ro} · ${r.consignatario}`;
-  document.getElementById('insuredValue').value = '';
-  const t = tasaSeguro(r.consignatario);
-  document.getElementById('insuranceRate').value = t ? +(t.tasa * 100).toFixed(3) : '0.30';
-  document.getElementById('premiumResult').value = '$0.00';
-  document.getElementById('minApplied').classList.add('hidden');
-  document.getElementById('insuranceFeedback').textContent = t ? `Tasa acordada con ${t.empresa}: ${+(t.tasa * 100).toFixed(3)}%` : '';
-  document.getElementById('insuranceCalculator').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  renderUninsured(filteredRows());
-}
-// Tasas de seguro acordadas por cliente (hoja "Tasas seguro" del Excel)
+// Tasas de seguro por cliente (hoja "Tasas seguro" del Excel): se conservan al importar
 const TASAS_KEY = 'crm_tasas_seguro_v1';
-function tasasSeguro() {
-  try { const v = IS_GAS ? (APP.config || {}).TasasSeguro : localStorage.getItem(TASAS_KEY); const o = typeof v === 'string' ? JSON.parse(v) : v; return o && o.tasas ? o : { tasas: {} }; } catch (e) { return { tasas: {} }; }
-}
-function tasaSeguro(consignatario) {
-  const k = empresaKey(consignatario || ''); if (!k) return null;
-  const hit = Object.entries(tasasSeguro().tasas).find(([e]) => { const ek = empresaKey(e); return ek && (ek === k || (ek.length >= 5 && (k.includes(ek) || ek.includes(k)))); });
-  return hit ? { empresa: hit[0], tasa: Number(hit[1]) } : null;
-}
-const MIN_KEY = 'crm_prima_minima_usd';
-const DEFAULT_MIN = 60;
-let minSaveTimer = null;
-function loadMinPremium() {
-  if (IS_GAS && APP.config && APP.config.PrimaMinima !== undefined && APP.config.PrimaMinima !== '') {
-    document.getElementById('insuranceMin').value = Number(APP.config.PrimaMinima);
-    return;
-  }
-  let v = DEFAULT_MIN;
-  try { const s = localStorage.getItem(MIN_KEY); if (s !== null && !isNaN(Number(s))) v = Number(s); } catch (e) {}
-  document.getElementById('insuranceMin').value = v;
-}
-function saveMinPremium() {
-  const v = Number(document.getElementById('insuranceMin').value);
-  if (isNaN(v) || v < 0) return;
-  try { localStorage.setItem(MIN_KEY, String(v)); } catch (e) {}
-  if (IS_GAS) {
-    clearTimeout(minSaveTimer);
-    minSaveTimer = setTimeout(() => api('setConfig', 'PrimaMinima', v).catch(e => showImportFeedback('No se guardó la prima mínima: ' + errMsg(e), false)), 800);
-  }
-}
-function calculatePremium() {
-  const value = Number(document.getElementById('insuredValue').value) || 0;
-  const rate = Number(document.getElementById('insuranceRate').value) || 0;
-  const minimum = Number(document.getElementById('insuranceMin').value) || 0;
-  const base = value * rate / 100;
-  const premium = value > 0 ? Math.max(base, minimum) : 0;
-  document.getElementById('minApplied').classList.toggle('hidden', !(value > 0 && minimum > base));
-  document.getElementById('premiumResult').value = '$' + premium.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return premium;
-}
-function saveCalculatedInsurance() {
-  const r = DATA.find(x => x.ro === selectedInsuranceRO); if (!r) return;
-  const premium = calculatePremium();
-  if (premium <= 0) { document.getElementById('insuranceFeedback').textContent = 'Ingresa un valor asegurado y una tasa válida para calcular la prima.'; return; }
-  r.seguroAplica = 'SI'; r.seguroEstado = 'LISTO';
-  r.seguroPrima = Number(premium.toFixed(2));
-  persist(r, ['seguroAplica', 'seguroEstado', 'seguroPrima']).catch(e => showImportFeedback('No se guardó el seguro: ' + errMsg(e), false));
-  document.getElementById('insuranceFeedback').textContent = `Seguro LISTO · prima USD ${premium.toFixed(2)} para ${r.ro}.`;
-  applyFilters();
-}
-function confirmNoInsurance() {
-  const r = DATA.find(x => x.ro === selectedInsuranceRO); if (!r) return;
-  if (!confirm(`¿Confirmas que en la operación ${r.ro} el seguro NO APLICA?`)) return;
-  r.seguroAplica = 'NO'; r.seguroEstado = 'NO APLICA';
-  r.seguroPrima = 0;
-  persist(r, ['seguroAplica', 'seguroEstado', 'seguroPrima']).catch(e => showImportFeedback('No se guardó el seguro: ' + errMsg(e), false));
-  document.getElementById('insuranceFeedback').textContent = `SEGURO. = NO APLICA para ${r.ro}.`;
-  applyFilters();
-}
-function closeInsuranceCalculator() { document.getElementById('insuranceCalculator').classList.add('hidden'); selectedInsuranceRO = null; renderUninsured(filteredRows()); }
-document.addEventListener('input', event => {
-  if (!event.target) return;
-  if (event.target.id === 'insuranceMin') saveMinPremium();
-  if (['insuredValue', 'insuranceRate', 'insuranceMin'].includes(event.target.id)) calculatePremium();
-});
 
 // ============ CSV ============
 function exportCSV() {
@@ -1809,7 +1737,7 @@ async function handleExcelImport(input) {
     DATA = await importExcelFile(file);
     if (DATA.clientes) { CLIENTES = DATA.clientes; saveClientes(); }
     saveData();
-    if (DATA.tasas) { try { localStorage.setItem(TASAS_KEY, JSON.stringify(DATA.tasas)); if (DATA.tasas.minimo) localStorage.setItem(MIN_KEY, String(DATA.tasas.minimo)); } catch (e) {} loadMinPremium(); }
+    if (DATA.tasas) { try { localStorage.setItem(TASAS_KEY, JSON.stringify(DATA.tasas)); } catch (e) {} }
     fillSelects();
     applyFilters();
     const ob = DATA.filter(r => faltantes(r).obligatorios.length).length, im = DATA.filter(r => faltantes(r).importantes.length).length;
@@ -1852,7 +1780,7 @@ const FORM_FIELDS = [
   { sec:'Operativo', key:'eta', type:'date' },
   { sec:'Operativo', key:'cantidad', list:'cantidad' },
   { sec:'Seguro y control', key:'seguroAplica', type:'select', options:[['', 'Sin definir'], ['SI', 'SI'], ['NO', 'NO']], label:'SEGURO (¿aplica?)' },
-  { sec:'Seguro y control', key:'seguroEstado', type:'select', options:[['', '—'], ['PENDIENTE', 'PENDIENTE'], ['LISTO', 'LISTO'], ['CANCELADO', 'CANCELADO'], ['NO APLICA', 'NO APLICA']], label:'SEGURO. (estado)' },
+  { sec:'Seguro y control', key:'seguroEstado', type:'select', options:[['', '—'], ['LISTO', 'LISTO'], ['PENDIENTE', 'PENDIENTE'], ['NO APLICA', 'NO APLICA']], label:'SEGURO. (estado)' },
   { sec:'Seguro y control', key:'seguroPrima', type:'number' },
   { sec:'Seguro y control', key:'prioridad', type:'checkbox', label:'Prioridad alta' },
   { sec:'Cobro de comisiones (después del pago del cliente)', key:'fechaPagoCliente', type:'date' },
@@ -1903,7 +1831,7 @@ function openROForm(ro) {
   ['ruta', 'naviera', 'broker', 'agente', 'servicio', 'cantidad'].forEach(k => {
     document.getElementById('dl_' + k).innerHTML = [...new Set(DATA.map(d => d[k]).filter(v => !isBlank(v)))].sort().map(v => `<option value="${esc(v)}">`).join('');
   });
-  const defaults = { ro: suggestRO(), estado: 'ABIERTA', cierre: fmtDate(hoy()), seguroAplica: 'SI', seguroEstado: 'PENDIENTE' };
+  const defaults = { ro: suggestRO(), estado: 'ABIERTA', cierre: fmtDate(hoy()), seguroAplica: 'SI', seguroEstado: '' };
   FORM_FIELDS.forEach(f => {
     const el = document.getElementById(fieldId(f));
     const v = r ? r[f.key] : defaults[f.key];
@@ -2327,6 +2255,131 @@ function verNovedadesPendientes() {
   if (vista === VER.version) return;
   try { localStorage.setItem(VER_VISTA_KEY, VER.version); } catch (e) {}
   if (vista) setTimeout(() => verAbrir(VER), 600);   // la primera vez que se usa la app no se interrumpe
+}
+
+// ============ REPORTE POR BROKER: RO marcables, copiar como imagen y exportar a Excel ============
+const BR = { quitados: new Set() };
+const brComision = r => {
+  const n = Number(r.comisionBroker) || 0;
+  if (n > 0) return { num: n, txt: fmt$(n) + (r.comisionBrokerIgv === 'SI' ? ' + IGV' : '') };
+  return { num: 0, txt: r.comisionBrokerTexto || '—' };
+};
+function brBrokers() {
+  const m = new Map();
+  DATA.forEach(r => { const b = String(r.broker || '').trim(); if (b) m.set(b, (m.get(b) || 0) + 1); });
+  return [...m].sort((a, b) => a[0].localeCompare(b[0]));
+}
+function brPintarBrokers() {
+  const q = jvNorm(document.getElementById('brBuscar').value || '');
+  const sel = document.getElementById('brBroker'), actual = sel.value;
+  const lista = brBrokers().filter(([b]) => !q || jvNorm(b).includes(q));
+  sel.innerHTML = lista.map(([b, n]) => `<option value="${esc(b)}">${esc(b)} (${n} RO)</option>`).join('') || '<option value="">Sin coincidencias</option>';
+  if (lista.some(([b]) => b === actual)) sel.value = actual;
+}
+function brFilas() {
+  const b = document.getElementById('brBroker').value, est = document.getElementById('brEstado').value;
+  const dias = Number(document.getElementById('brPeriodo').value), pend = document.getElementById('brPend').checked;
+  const desde = dias ? Date.now() - dias * 864e5 : 0;
+  return DATA.filter(r => String(r.broker || '').trim() === b && (!est || r.estado === est)
+      && (!desde || ((parseDate(r.cierre) || 0) >= desde))
+      && (!pend || cobroInfo(r).broker.saldo > 0))
+    .sort((x, y) => (parseDate(x.etd) || parseDate(x.cierre) || 0) - (parseDate(y.etd) || parseDate(y.cierre) || 0));
+}
+const brMarcadas = () => brFilas().filter(r => !BR.quitados.has(r.ro));
+function brPintar() {
+  const filas = brFilas();
+  document.getElementById('brBody').innerHTML = filas.map(r => {
+    const on = !BR.quitados.has(r.ro), c = brComision(r);
+    return `<tr class="${on ? '' : 'opacity-40'}">
+      <td class="px-3 py-1.5"><input type="checkbox" data-ro="${esc(r.ro)}" ${on ? 'checked' : ''} onchange="brMarcar(this.dataset.ro, this.checked)"></td>
+      <td class="px-2 py-1.5 font-semibold text-slate-800 whitespace-nowrap">${esc(r.ro)}</td>
+      <td class="px-2 py-1.5 whitespace-nowrap">${esc(r.etd || '—')}</td><td class="px-2 py-1.5 whitespace-nowrap">${esc(r.eta || '—')}</td>
+      <td class="px-2 py-1.5">${esc(r.servicio || '—')}</td><td class="px-2 py-1.5 text-right whitespace-nowrap">${esc(c.txt)}</td>
+      <td class="px-2 py-1.5">${esc(r.ruta || '—')}</td><td class="px-2 py-1.5">${esc(r.cantidad || '—')}</td></tr>`;
+  }).join('') || '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-500 text-sm">No hay RO de este broker con esos filtros.</td></tr>';
+  const m = brMarcadas();
+  document.getElementById('brTodos').checked = filas.length > 0 && m.length === filas.length;
+  document.getElementById('brTodos').indeterminate = m.length > 0 && m.length < filas.length;
+  document.getElementById('brResumen').textContent = `${m.length} de ${filas.length} RO en el reporte · comisión ${fmt$(sum(m, r => brComision(r).num))}`;
+}
+function brMarcar(ro, on) { if (on) BR.quitados.delete(ro); else BR.quitados.add(ro); brPintar(); }
+function openBrokerReport() {
+  document.getElementById('brModal').classList.remove('hidden');
+  document.body.classList.add('modal-open');
+  document.getElementById('brMsg').textContent = '';
+  brPintarBrokers(); brPintar();
+}
+function closeBrokerReport() { document.getElementById('brModal').classList.add('hidden'); document.body.classList.remove('modal-open'); }
+(function brInit() {
+  document.getElementById('brBuscar').addEventListener('input', () => { brPintarBrokers(); BR.quitados.clear(); brPintar(); });
+  ['brBroker', 'brEstado', 'brPeriodo', 'brPend'].forEach(id => document.getElementById(id).addEventListener('change', () => { if (id === 'brBroker') BR.quitados.clear(); brPintar(); }));
+  document.getElementById('brTodos').addEventListener('change', e => { brFilas().forEach(r => e.target.checked ? BR.quitados.delete(r.ro) : BR.quitados.add(r.ro)); brPintar(); });
+})();
+function brAviso(t) { const m = document.getElementById('brMsg'); m.textContent = t; setTimeout(() => { if (m.textContent === t) m.textContent = ''; }, 3500); }
+const BR_COLS = [['RO', 'ro', 90], ['ETD', 'etd', 92], ['ETA', 'eta', 92], ['Servicio', 'servicio', 150], ['Comisión', 'com', 120], ['Ruta', 'ruta', 190], ['Cantidad', 'cantidad', 130]];
+const brValor = (r, k) => k === 'com' ? brComision(r).txt : String(r[k] || '—');
+
+// Imagen del reporte dibujada en un lienzo (nítida, sin depender de capturas de pantalla)
+function brLienzo() {
+  const filas = brMarcadas(), broker = document.getElementById('brBroker').value;
+  const W = BR_COLS.reduce((s, c) => s + c[2], 0) + 48, RH = 30, H = 132 + RH * (filas.length + 1) + 56, k = 2;
+  const cv = document.createElement('canvas'); cv.width = W * k; cv.height = H * k;
+  const g = cv.getContext('2d'); g.scale(k, k);
+  const F = (w, s) => `${w} ${s}px Manrope, system-ui, -apple-system, sans-serif`;
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#121212'; g.fillRect(0, 0, W, 92);
+  g.fillStyle = '#00d26a'; g.fillRect(0, 92, W, 4);
+  g.fillStyle = '#00d26a'; g.font = F(700, 20); g.fillText('Reporte de operaciones · ' + broker, 24, 40);
+  g.fillStyle = '#b0b0b0'; g.font = F(500, 13);
+  g.fillText(`${filas.length} RO · emitido el ${new Date().toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' })}`, 24, 68);
+  let y = 116, x = 24;
+  g.fillStyle = '#f2f2f2'; g.fillRect(24, y, W - 48, RH);
+  g.fillStyle = '#444'; g.font = F(700, 12);
+  BR_COLS.forEach(([h, , w]) => { g.fillText(h.toUpperCase(), h === 'Comisión' ? x + w - 10 - g.measureText(h.toUpperCase()).width : x + 8, y + 19); x += w; });
+  g.font = F(500, 13);
+  filas.forEach((r, i) => {
+    y += RH; x = 24;
+    if (i % 2) { g.fillStyle = '#fafafa'; g.fillRect(24, y, W - 48, RH); }
+    g.strokeStyle = '#e6e6e6'; g.beginPath(); g.moveTo(24, y + RH); g.lineTo(W - 24, y + RH); g.stroke();
+    BR_COLS.forEach(([h, key, w]) => {
+      let v = brValor(r, key);
+      g.fillStyle = key === 'ro' ? '#111' : '#333'; g.font = F(key === 'ro' ? 700 : 500, 13);
+      while (g.measureText(v).width > w - 14 && v.length > 2) v = v.slice(0, -2) + '…';
+      g.fillText(v, key === 'com' ? x + w - 10 - g.measureText(v).width : x + 8, y + 20); x += w;
+    });
+  });
+  y += RH + 30;
+  g.fillStyle = '#111'; g.font = F(700, 14);
+  const tot = `Total comisión: ${fmt$(sum(filas, r => brComision(r).num))}`;
+  g.fillText(tot, W - 24 - g.measureText(tot).width, y);
+  return cv;
+}
+async function brCopiarImagen() {
+  if (!brMarcadas().length) return brAviso('Marca al menos una RO.');
+  const cv = brLienzo();
+  const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    brAviso('Imagen copiada: pégala en WhatsApp o en el correo.');
+  } catch (e) {   // sin permiso de portapapeles: se descarga la imagen
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `Reporte_${document.getElementById('brBroker').value.replace(/[^\w-]+/g, '_')}.png`; a.click();
+    brAviso('Tu navegador no permite copiar imágenes: se descargó el PNG.');
+  }
+}
+function brExcel() {
+  const filas = brMarcadas(), broker = document.getElementById('brBroker').value;
+  if (!filas.length) return brAviso('Marca al menos una RO.');
+  const aoa = [[`Reporte de operaciones · ${broker}`], [`Emitido el ${fmtDate(hoy())} · ${filas.length} RO`], [],
+    ['RO', 'ETD', 'ETA', 'Servicio', 'Comisión (USD)', 'Detalle comisión', 'Ruta', 'Cantidad'],
+    ...filas.map(r => { const c = brComision(r); return [r.ro, r.etd || '', r.eta || '', r.servicio || '', c.num || '', c.num ? (r.comisionBrokerIgv === 'SI' ? '+ IGV' : '') : (r.comisionBrokerTexto || ''), r.ruta || '', r.cantidad || '']; }),
+    [], ['', '', '', 'Total', sum(filas, r => brComision(r).num)]];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [12, 12, 12, 18, 15, 16, 26, 16].map(w => ({ wch: w }));
+  ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Reporte');
+  XLSX.writeFile(wb, `Reporte_${broker.replace(/[^\w-]+/g, '_')}_${toIsoDate(fmtDate(hoy()))}.xlsx`);
+  brAviso('Excel descargado.');
 }
 
 // ============ NOTIFICACIONES (app Android) ============
@@ -3513,7 +3566,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal
   applySessionUI();
   if (isAdminApi()) { document.getElementById('btnImport').classList.remove('hidden'); document.getElementById('btnUsers').classList.remove('hidden'); }
   if (API_URL) document.getElementById('btnAvisos').classList.remove('hidden');
-  loadMinPremium();
   verNovedadesPendientes();
   fillSelects();
   applyFilters();

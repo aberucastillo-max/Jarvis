@@ -29,7 +29,7 @@ const CLI_HEADERS = ['EMPRESA', 'CONTACTO', 'CELULAR', 'CORREO', 'DIRECCION', 'D
 const USER_HEADERS = ['Usuario', 'Nombre', 'Rol', 'Activo', 'Salt', 'Hash', 'Último acceso'];
 const ROLES = ['admin', 'editor', 'lector'];
 
-const SESSION_SECONDS = 300;       // 5 minutos sin actividad
+const SESSION_SECONDS = 21600;     // sin cierre por inactividad: 6 h deslizantes (máximo de CacheService); la app hace ping cada minuto
 const MAX_FAILED = 5;              // intentos fallidos antes de bloquear
 const LOCK_SECONDS = 900;          // 15 minutos de bloqueo
 const HASH_ROUNDS = 300;
