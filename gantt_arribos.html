@@ -177,7 +177,7 @@ const FEED_COLUMNS = [
   ['cantidad',            'CANTIDAD',              'text',     '',            []],
   ['naviera',             'NAVIERA',               'text',     '',            []],
   ['profit',              'PROFIT',                'num',      '',            []],
-  ['comision',            'COMISION PROPIA',       'num',      'importante',  ['VANESSA', 'Comisión propia USD']],  // PROFIT × %
+  ['comision',            'COMISION USD',          'num',      'importante',  ['COMISION PROPIA', 'VANESSA', 'Comisión USD']],  // PROFIT × %
   ['comisionPct',         '% COMISION',            'pct',      '',            ['Columna1', 'Porcentaje comisión']],
 ];
 // Columnas de gestión que agrega el CRM a la derecha (opcionales en el Excel de alimentación)
@@ -193,6 +193,8 @@ const CRM_COLUMNS = [
   ['fechaCobro',        'Fecha cobro comisión',         'date',      '', ['Fecha cobro']],
   ['cobradoBroker',     'Comisión broker cobrada USD',  'num',       '', []],
   ['fechaCobroBroker',  'Fecha cobro broker',           'date',      '', []],
+  // Servicios con SLI pasan por aduana: se controla a mano el envío del correo
+  ['correoAduana',      'Correo aduana',                'date',      '', ['Correo enviado aduana']],
   ['alertas',           'Alertas',                      'alertas',   '', []],
 ];
 const EXCEL_COLUMNS = [...FEED_COLUMNS, ...CRM_COLUMNS];
@@ -286,7 +288,13 @@ function seguroPendiente(r) {   // alerta: RO abierto con la columna SEGURO. en 
   return r.estado === 'ABIERTA' && !r.seguroEstado;
 }
 
-// ---- Cobro de comisiones (propia + broker): se cobran cuando el cliente ya pagó el servicio ----
+// ---- Servicio: SLI agrupa todo servicio que contenga la palabra SLI (pasa por aduana); Flete, el resto con FLETE ----
+const esSLI = r => /\bSLI\b/i.test(String(r.servicio || ''));
+const esFlete = r => !esSLI(r) && /FLETE/i.test(String(r.servicio || ''));
+const esCancelado = r => /CANCELAD/i.test(String(r.servicio || ''));
+const aduanaPendiente = r => r.estado === 'ABIERTA' && esSLI(r) && !r.correoAduana;
+
+// ---- Cobro de comisiones (comisión + broker): se cobran cuando el cliente ya pagó el servicio ----
 function cobroInfo(r) {
   const cp = Number(r.comision) || 0, cb = Number(r.comisionBroker) || 0;
   const cobP = Number(r.cobrado) || 0, cobB = Number(r.cobradoBroker) || 0;

@@ -17,12 +17,12 @@ const SHEET_CFG = 'Config';
 
 // Excel de alimentación (mismo orden y nombres que el Excel del usuario) + columnas de gestión del CRM
 const FEED_HEADERS = ['SEGURO', 'BROKER', 'COMISION', 'OBSERVACION', 'SEGURO.', 'RO', 'CIERRE', 'VALIDEZ', 'SERVICIO',
-  'CONSIGNATARIO', 'REF CLIENTE/PROVEEDOR', 'AGENTE/COLOAD', 'RUTA', 'ETD', 'ETA', 'CANTIDAD', 'NAVIERA', 'PROFIT', 'COMISION PROPIA', '% COMISION'];
+  'CONSIGNATARIO', 'REF CLIENTE/PROVEEDOR', 'AGENTE/COLOAD', 'RUTA', 'ETD', 'ETA', 'CANTIDAD', 'NAVIERA', 'PROFIT', 'COMISION USD', '% COMISION'];
 const CRM_HEADERS = ['Estado', 'Prioridad', 'Seguro prima USD', 'COMISION BROKER USD', 'COMISION BROKER IGV', 'Pago cliente',
-  'Comisión cobrada USD', 'Fecha cobro comisión', 'Comisión broker cobrada USD', 'Fecha cobro broker', 'Alertas'];
+  'Comisión cobrada USD', 'Fecha cobro comisión', 'Comisión broker cobrada USD', 'Fecha cobro broker', 'Correo aduana', 'Alertas'];
 const HEADERS = FEED_HEADERS.concat(CRM_HEADERS).concat(['Creado por', 'Actualizado por', 'Actualizado']);
-const DATE_HEADERS = ['CIERRE', 'VALIDEZ', 'ETD', 'ETA', 'Pago cliente', 'Fecha cobro comisión', 'Fecha cobro broker'];
-const NUM_HEADERS = ['PROFIT', 'COMISION PROPIA', '% COMISION', 'Seguro prima USD', 'COMISION BROKER USD', 'Comisión cobrada USD', 'Comisión broker cobrada USD'];
+const DATE_HEADERS = ['CIERRE', 'VALIDEZ', 'ETD', 'ETA', 'Pago cliente', 'Fecha cobro comisión', 'Fecha cobro broker', 'Correo aduana'];
+const NUM_HEADERS = ['PROFIT', 'COMISION USD', '% COMISION', 'Seguro prima USD', 'COMISION BROKER USD', 'Comisión cobrada USD', 'Comisión broker cobrada USD'];
 const REQUIRED_HEADERS = ['RO', 'CIERRE', 'SERVICIO', 'CONSIGNATARIO', 'REF CLIENTE/PROVEEDOR', 'AGENTE/COLOAD', 'RUTA', 'ETD', 'ETA'];
 const SHEET_CLI = 'Clientes';
 const CLI_HEADERS = ['EMPRESA', 'CONTACTO', 'CELULAR', 'CORREO', 'DIRECCION', 'DISTRITO', 'ESTADO', 'SEGUIMIENTO'];
