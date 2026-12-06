@@ -119,6 +119,15 @@
     <ul id="etaAlertsList" class="text-sm space-y-2 max-h-80 overflow-y-auto"></ul>
   </section>
 
+  <!-- SEGURO DE CARGA SIN ESTADO -->
+  <section class="bg-card rounded-xl card p-4">
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <h4 class="text-sm font-semibold text-slate-700">Seguro de carga</h4>
+      <span id="uninsuredCount" class="text-xs rounded-full bg-amber-50 text-amber-700 px-2.5 py-1 whitespace-nowrap">0</span>
+    </div>
+    <p class="text-xs text-slate-500 mb-3">RO abiertos con la columna SEGURO. en blanco. Elige: LISTO, PENDIENTE o NO APLICA.</p>
+    <ul id="listUninsured" class="space-y-2 max-h-80 overflow-y-auto"></ul>
+  </section>
 
   <!-- DATOS FALTANTES -->
   <section class="bg-card rounded-xl card p-4">
@@ -1362,6 +1371,7 @@ function applyFilters() {
   renderMonthly(rows);
   renderCharts(rows);
   renderEtaAlerts(rows);
+  renderUninsured(rows);
   renderFaltantes(rows);
   jvUpdateBadge();
 }
@@ -1516,6 +1526,27 @@ function saveEtaEdit(ro) {
   r.etd = etd; r.eta = eta;
   persist(r, ['etd', 'eta']).catch(e => showImportFeedback('No se guardaron las fechas: ' + errMsg(e), false));
   etaEditRO = null;
+  applyFilters();
+}
+
+// Seguro de carga: RO abiertos con SEGURO. vacío → LISTO, PENDIENTE o NO APLICA
+function renderUninsured(rows) {
+  const sinDef = rows.filter(seguroPendiente);
+  document.getElementById('uninsuredCount').textContent = `${sinDef.length} en blanco`;
+  const opt = (r, v) => `<button type="button" data-ro="${esc(r.ro)}" data-v="${v}" onclick="setSeguroEstado(this.dataset.ro, this.dataset.v)" class="text-[11px] ${v === 'LISTO' ? 'btn-primary' : 'border border-slate-200 text-slate-700 hover:bg-slate-50'} px-2.5 py-1">${v}</button>`;
+  document.getElementById('listUninsured').innerHTML = sinDef.map(r => `
+    <li class="rounded-md border border-amber-100 bg-amber-50/40 px-3 py-2">
+      <div class="min-w-0">
+        <span class="font-semibold text-slate-700">RO ${esc(r.ro)}</span>
+        <div class="text-xs text-slate-500 truncate">${esc(r.consignatario)} · ${esc(r.ruta || 'sin ruta')}${r.etd ? ' · ETD ' + esc(r.etd) : ''}</div>
+      </div>
+      ${canEdit() ? `<div class="flex flex-wrap gap-1.5 mt-2">${SEGURO_ESTADOS.map(v => opt(r, v)).join('')}</div>` : ''}
+    </li>`).join('') || '<li class="text-xs text-emerald-700 rounded-md bg-emerald-50 px-3 py-3 text-center">Todos los RO abiertos tienen el seguro definido.</li>';
+}
+function setSeguroEstado(ro, v) {
+  const r = DATA.find(x => x.ro === ro); if (!r || !SEGURO_ESTADOS.includes(v)) return;
+  r.seguroEstado = v; r.seguroAplica = v === 'NO APLICA' ? 'NO' : 'SI';
+  persist(r, ['seguroAplica', 'seguroEstado']).catch(e => showImportFeedback('No se guardó el seguro: ' + errMsg(e), false));
   applyFilters();
 }
 
