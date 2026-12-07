@@ -176,6 +176,10 @@
       <p id="kSliSub" class="text-xs text-slate-500 mt-1"></p>
     </div>
   </section>
+  <div data-view="resumen" class="flex justify-end -mt-3 mb-5">
+    <label class="flex items-center gap-2 text-xs text-slate-500">Periodo de los indicadores
+      <select id="kpiPeriodo" onchange="renderKPIs()" class="rounded-full px-2.5 py-1 text-xs"></select></label>
+  </div>
 
   <!-- TABLA PRINCIPAL CON FILTROS EN EL ENCABEZADO -->
   <section data-view="resumen operaciones" class="bg-card rounded-xl card overflow-hidden mb-4">
@@ -1393,7 +1397,7 @@ function setMes(k) {
 function applyFilters() {
   const rows = filteredRows();
   renderTable(rows);
-  renderKPIs(rows);
+  renderKPIs();
   renderCharts(rows);
   renderEtaAlerts(rows);
   renderAduana(rows);
@@ -1401,7 +1405,7 @@ function applyFilters() {
   renderFaltantes(rows);
   jvUpdateBadge();
 }
-const fillSelects = refreshFilterOptions;
+const fillSelects = () => { refreshFilterOptions(); kpiPeriodoOpciones(); };
 
 // ============ TABLA ============
 function rowHtml(r) {
@@ -1501,19 +1505,32 @@ function renderTable(rows) {
 }
 
 // ============ TOTALIZADORES ============
-function renderKPIs(rows) {
+// Periodo de los indicadores: mes en curso por defecto; meses, años o todo (independiente de la tabla)
+function kpiPeriodoOpciones() {
+  const sel = document.getElementById('kpiPeriodo'), actual = sel.value;
+  const hoyMes = mesCierre({ cierre: fmtDate(hoy()) });
+  const meses = [...new Set([hoyMes, ...DATA.map(mesCierre).filter(Boolean)])].sort().reverse();
+  const anios = [...new Set(meses.map(m => m.slice(0, 4)))];
+  sel.innerHTML = `<optgroup label="Mes">${meses.map(m => `<option value="m:${m}">${esc(mesLabel(m))}${m === hoyMes ? ' (en curso)' : ''}</option>`).join('')}</optgroup>`
+    + `<optgroup label="Año">${anios.map(a => `<option value="a:${a}">Año ${a}</option>`).join('')}<option value="todo">Todo el historial</option></optgroup>`;
+  sel.value = [...sel.options].some(o => o.value === actual) ? actual : 'm:' + hoyMes;
+}
+function renderKPIs() {
+  const sel = document.getElementById('kpiPeriodo');
+  if (!sel.options.length) kpiPeriodoOpciones();
+  const per = sel.value || 'todo', tipo = per.slice(0, 1), clave = per.slice(2);
+  const enPeriodo = m => !!m && (per === 'todo' || (tipo === 'm' ? m === clave : m.slice(0, 4) === clave));
+  const etiqueta = per === 'todo' ? 'todo el historial' : tipo === 'm' ? mesLabel(clave) : 'año ' + clave;
   const set = (id, v) => document.getElementById(id).textContent = v;
-  const emb = rows.filter(r => !esCancelado(r));
+  const emb = DATA.filter(r => !esCancelado(r) && enPeriodo(mesCierre(r)));
   set('kEmb', emb.length);
-  set('kEmbSub', `${emb.filter(r => r.estado === 'ABIERTA').length} abiertos · ${emb.filter(r => r.estado !== 'ABIERTA').length} cerrados`);
-  // Clientes nuevos: su primer RO es del mes elegido en el filtro Cierre (o del mes actual)
+  set('kEmbSub', `${etiqueta} · ${emb.filter(r => r.estado === 'ABIERTA').length} abiertos · ${emb.filter(r => r.estado !== 'ABIERTA').length} cerrados`);
+  // Clientes nuevos: su primer cierre cae en el periodo (y, por regla, desde 2026)
   const primero = new Map();
   DATA.forEach(r => { const k = empresaKey(r.consignatario || ''), m = mesCierre(r); if (k && m && (!primero.has(k) || m < primero.get(k).m)) primero.set(k, { m, n: r.consignatario }); });
-  const mesRef = FILTERS.cierre || mesCierre({ cierre: fmtDate(hoy()) });
-  const nuevos = [...primero.values()].filter(x => x.m === mesRef);
+  const nuevos = [...primero.values()].filter(x => x.m >= '2026-01' && enPeriodo(x.m));
   set('kNuevos', nuevos.length);
-  const total26 = [...primero.values()].filter(x => x.m >= '2026-01').length;
-  set('kNuevosSub', `${mesLabel(mesRef)}${nuevos.length ? ' · ' + nuevos.slice(0, 2).map(x => x.n).join(', ') + (nuevos.length > 2 ? '…' : '') : ''} · ${total26} nuevos desde 2026`);
+  set('kNuevosSub', nuevos.length ? nuevos.slice(0, 2).map(x => x.n).join(', ') + (nuevos.length > 2 ? '…' : '') : `Sin clientes nuevos en ${etiqueta}`);
   const flete = emb.filter(esFlete), sli = emb.filter(esSLI);
   set('kFlete', flete.length);
   set('kFleteSub', emb.length ? `${Math.round(flete.length / emb.length * 100)}% de los embarques` : '—');
