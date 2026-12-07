@@ -2129,9 +2129,9 @@ function renderClientes() {
     </li>`).join('') || '<li class="text-xs text-emerald-700">Todos los consignatarios tienen ficha ✔</li>';
 }
 
-// ---- Ranking por cliente (según operaciones, por fecha de CIERRE) ----
-let RANK = { dias: 90, metrica: 'cierres' };
-try { Object.assign(RANK, JSON.parse(localStorage.getItem('crm_ranking') || '{}')); } catch (e) {}
+// ---- Ranking por cliente: solo número de cierres (sin montos), por fecha de CIERRE ----
+let RANK = { dias: 90 };
+try { RANK.dias = Number(JSON.parse(localStorage.getItem('crm_ranking') || '{}').dias) || 90; } catch (e) {}
 function setRanking(k, v) {
   RANK[k] = v;
   try { localStorage.setItem('crm_ranking', JSON.stringify(RANK)); } catch (e) {}
@@ -2141,29 +2141,23 @@ function renderRanking() {
   const desde = new Date(hoy().getTime() - RANK.dias * 864e5);
   const ops = DATA.filter(r => { const d = parseDate(r.cierre); return d && d >= desde && d <= hoy() && r.consignatario; });
   const grupos = new Map();
-  ops.forEach(r => { const k = empresaKey(r.consignatario); if (!grupos.has(k)) grupos.set(k, { nombre: r.consignatario, ops: [] }); grupos.get(k).ops.push(r); });
+  ops.forEach(r => { const k = empresaKey(r.consignatario); if (!grupos.has(k)) grupos.set(k, { nombre: r.consignatario, n: 0 }); grupos.get(k).n++; });
   const filas = [...grupos.values()].map(g => {
-    const cs = g.ops.map(cobroInfo);
     const cli = CLIENTES.find(c => empresaKey(c.empresa) === empresaKey(g.nombre));
-    return { nombre: cli ? cli.empresa : g.nombre, enBD: !!cli, n: g.ops.length, com: sum(cs, c => c.com), cob: sum(cs, c => c.cob), saldo: sum(cs, c => c.saldo) };
-  }).filter(f => RANK.metrica === 'cierres' ? f.n : f.com > 0)
-    .sort((a, b) => RANK.metrica === 'cierres' ? b.n - a.n || b.com - a.com : b.com - a.com).slice(0, 15);
-  const val = f => RANK.metrica === 'cierres' ? f.n : f.com;
-  const max = Math.max(1, ...filas.map(val));
-  const chip = (k, v, l) => `<button type="button" onclick="setRanking('${k}', ${typeof v === 'number' ? v : `'${v}'`})" class="text-[11px] px-2.5 py-1 ${RANK[k] === v ? 'nav-pill active' : 'nav-pill'}">${l}</button>`;
+    return { nombre: cli ? cli.empresa : g.nombre, enBD: !!cli, n: g.n };
+  }).sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre)).slice(0, 15);
+  const max = Math.max(1, ...filas.map(f => f.n));
+  const chip = (k, v, l) => `<button type="button" onclick="setRanking('${k}', ${v})" class="text-[11px] px-2.5 py-1 ${RANK[k] === v ? 'nav-pill active' : 'nav-pill'}">${l}</button>`;
   document.getElementById('rankCtrl').innerHTML =
-    `<div class="inline-flex gap-0.5 p-0.5 rounded-full bg-slate-100">${chip('dias', 30, '1 mes')}${chip('dias', 90, '3 meses')}${chip('dias', 365, '1 año')}</div>
-     <div class="inline-flex gap-0.5 p-0.5 rounded-full bg-slate-100">${chip('metrica', 'cierres', 'Cierres')}${chip('metrica', 'comision', 'Comisión')}</div>`;
-  document.getElementById('rankResumen').textContent = `${ops.length} cierres · ${grupos.size} clientes · comisión ${fmt$(sum(ops, r => cobroInfo(r).com))}`;
+    `<div class="inline-flex gap-0.5 p-0.5 rounded-full bg-slate-100">${chip('dias', 30, '1 mes')}${chip('dias', 90, '3 meses')}${chip('dias', 365, '1 año')}</div>`;
+  document.getElementById('rankResumen').textContent = `${ops.length} cierres · ${grupos.size} clientes`;
   document.getElementById('chartClientes').innerHTML = filas.map((f, i) => `
     <div class="cursor-pointer group" data-emp="${esc(f.nombre)}" data-bd="${f.enBD ? 1 : ''}" onclick="this.dataset.bd ? openCliModal(this.dataset.emp) : verOperacionesDe(this.dataset.emp)">
       <div class="flex justify-between gap-2 text-xs mb-1">
         <span class="truncate text-slate-700 group-hover:text-sky-700"><span class="text-slate-400 mr-1">${i + 1}.</span>${esc(f.nombre)}</span>
-        <span class="shrink-0 font-medium">${RANK.metrica === 'cierres' ? `${f.n} RO <span class="text-slate-400 font-normal">· ${fmt$(f.com)}</span>` : fmt$(f.com)}</span>
+        <span class="shrink-0 font-medium">${f.n} ${f.n === 1 ? 'cierre' : 'cierres'}</span>
       </div>
-      <div class="h-2 bg-slate-100 rounded-full overflow-hidden" style="width:${(val(f) / max * 100).toFixed(0)}%">
-        ${RANK.metrica === 'cierres' ? '<div class="h-2 bg-emerald-500 rounded-full"></div>' : `<div class="h-2 flex"><div class="bg-emerald-500" style="width:${f.com ? f.cob / f.com * 100 : 0}%"></div><div class="bg-amber-400" style="width:${f.com ? f.saldo / f.com * 100 : 0}%"></div></div>`}
-      </div>
+      <div class="h-2 bg-slate-100 rounded-full overflow-hidden" style="width:${(f.n / max * 100).toFixed(0)}%"><div class="h-2 bg-emerald-500 rounded-full"></div></div>
     </div>`).join('') || '<p class="text-xs text-slate-400">No hay cierres en este periodo.</p>';
 }
 function verOperacionesDe(nombre) { currentCli = nombre; verOperacionesCliente(); }
@@ -3228,15 +3222,13 @@ function jvRanking(q) {
   if (!act.length) return `No hay cierres en ${txt}. ${jvAzar(['Momento perfecto para llamar a los clientes.', 'Ni un RO… los barcos se están aburriendo.'])}`;
   const grupos = new Map();
   act.forEach(r => { const k = empresaKey(r.consignatario); if (!grupos.has(k)) grupos.set(k, { n: r.consignatario, ops: [] }); grupos.get(k).ops.push(r); });
-  const top = [...grupos.values()].map(g => ({ ...g, c: g.ops.length, com: sum(g.ops, r => cobroInfo(r).com) })).sort((a, b) => b.c - a.c || b.com - a.com);
+  const top = [...grupos.values()].map(g => ({ ...g, c: g.ops.length })).sort((a, b) => b.c - a.c || a.n.localeCompare(b.n));
   const top3 = top.slice(0, 3), share = Math.round(sum(top3, g => g.c) / act.length * 100);
   const var_ = prev.length ? Math.round((act.length - prev.length) / prev.length * 100) : null;
-  const t = [`En ${txt} hubo ${jvPlural(act.length, 'cierre', 'cierres')} de ${jvPlural(grupos.size, 'cliente', 'clientes')}, con ${jvUsd(sum(act, r => cobroInfo(r).com))} en comisiones.`];
+  const t = [`En ${txt} hubo ${jvPlural(act.length, 'cierre', 'cierres')} de ${jvPlural(grupos.size, 'cliente', 'clientes')}.`];
   if (var_ !== null) t.push(var_ > 0 ? `Son ${var_}% más que el periodo anterior (${prev.length}). ${jvAzar(['¡Vamos bien!', 'Eso merece un aplauso.'])}` : var_ < 0 ? `Son ${-var_}% menos que el periodo anterior (${prev.length}). ${jvAzar(['Toca activar la agenda de llamadas.', 'Nada que unas buenas cotizaciones no arreglen.'])}` : 'Igual que el periodo anterior: estables.');
-  t.push(`El podio: ${jvLista(top3.map((g, i) => `${i + 1}, ${g.n} con ${jvPlural(g.c, 'RO', 'RO')} y ${jvUsd(g.com)}`))}.`);
+  t.push(`El podio: ${jvLista(top3.map((g, i) => `${i + 1}, ${g.n} con ${jvPlural(g.c, 'cierre', 'cierres')}`))}.`);
   t.push(`Entre los tres concentran el ${share}% de los cierres${share >= 60 ? ', ojo con depender tanto de pocos clientes' : ''}.`);
-  const mejorCom = [...top].sort((a, b) => b.com - a.com)[0];
-  if (mejorCom && mejorCom !== top[0] && mejorCom.com > 0) t.push(`En comisión, el que más dejó fue ${mejorCom.n} con ${jvUsd(mejorCom.com)}.`);
   return t.join(' ');
 }
 // Lo cerrado esta semana y lo que no tiene ETD/ETA confirmados
