@@ -438,19 +438,39 @@ async function importClientesFile(file) {
   return list;
 }
 
+// ---- Cliente nuevo: su primer cierre es desde el 01/01/2026 (sin cierres en meses anteriores) ----
+const NUEVO_DESDE = new Date(2026, 0, 1);
+let PRIMER_CIERRE = new Map(), primerCierreFirma = '';
+function primerCierre(nombre) {
+  const firma = DATA.length + '|' + DATA.reduce((s, r) => s + (r.cierre || '').length + (r.consignatario || '').length, 0);
+  if (firma !== primerCierreFirma) {   // se recalcula solo si cambiaron los datos
+    PRIMER_CIERRE = new Map();
+    DATA.forEach(r => { const k = empresaKey(r.consignatario || ''), d = parseDate(r.cierre); if (k && d && (!PRIMER_CIERRE.has(k) || d < PRIMER_CIERRE.get(k))) PRIMER_CIERRE.set(k, d); });
+    primerCierreFirma = firma;
+  }
+  return PRIMER_CIERRE.get(empresaKey(nombre || '')) || null;
+}
+const esClienteNuevo = nombre => { const d = primerCierre(nombre); return !!d && d >= NUEVO_DESDE; };
+// Filas para Excel/CSV con la marca CLIENTE NUEVO (junto a CONSIGNATARIO)
+const HEADERS_EXPORT = (() => { const h = EXCEL_COLUMNS.map(c => c[1]); h.splice(h.indexOf('CONSIGNATARIO') + 1, 0, 'CLIENTE NUEVO'); return h; })();
+const filasExport = data => rowsToSheet(data).map((o, i) => ({ ...o, 'CLIENTE NUEVO': esClienteNuevo(data[i].consignatario) ? 'SI' : 'NO' }));
+
 function downloadExcel(data, filename) {
   if (!window.XLSX) { alert('No se pudo cargar la librería de Excel (revisa tu conexión a internet).'); return; }
-  const ws = XLSX.utils.json_to_sheet(rowsToSheet(data), { header: EXCEL_COLUMNS.map(c => c[1]) });
-  ws['!cols'] = EXCEL_COLUMNS.map(c => ({ wch: Math.max(12, c[1].length + 2) }));
-  ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: data.length, c: EXCEL_COLUMNS.length - 1 } }) };
+  const ws = XLSX.utils.json_to_sheet(filasExport(data), { header: HEADERS_EXPORT });
+  ws['!cols'] = HEADERS_EXPORT.map(h => ({ wch: Math.max(12, h.length + 2) }));
+  ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: data.length, c: HEADERS_EXPORT.length - 1 } }) };
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Oportunidades');
   if (typeof CLIENTES !== 'undefined' && CLIENTES.length) {
     const semanas = [...new Set(CLIENTES.flatMap(c => (c.seguimiento || []).map(x => x.semana)))].sort((a, b) => a - b);
     const filas = CLIENTES.map(c => ({ ...Object.fromEntries(CLIENT_COLUMNS.map(([k, h]) => [h, c[k] ?? ''])),
+      'CLIENTE NUEVO': esClienteNuevo(c.empresa) ? 'SI' : 'NO', 'PRIMER CIERRE': primerCierre(c.empresa) ? fmtDate(primerCierre(c.empresa)) : '',
       ...Object.fromEntries(semanas.map(n => ['SEMANA ' + n, ((c.seguimiento || []).find(x => x.semana === n) || {}).nota || ''])) }));
-    const wc = XLSX.utils.json_to_sheet(filas, { header: [...CLIENT_COLUMNS.map(c => c[1]), ...semanas.map(n => 'SEMANA ' + n)] });
-    wc['!cols'] = CLIENT_COLUMNS.map(() => ({ wch: 22 }));
+    const hc = [...CLIENT_COLUMNS.map(c => c[1]), 'CLIENTE NUEVO', 'PRIMER CIERRE', ...semanas.map(n => 'SEMANA ' + n)];
+    const wc = XLSX.utils.json_to_sheet(filas, { header: hc });
+    wc['!cols'] = hc.map(() => ({ wch: 22 }));
+    wc['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: filas.length, c: hc.length - 1 } }) };
     XLSX.utils.book_append_sheet(wb, wc, 'Clientes');
   }
   XLSX.writeFile(wb, filename);

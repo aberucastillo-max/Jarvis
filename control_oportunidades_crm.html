@@ -986,19 +986,39 @@ async function importClientesFile(file) {
   return list;
 }
 
+// ---- Cliente nuevo: su primer cierre es desde el 01/01/2026 (sin cierres en meses anteriores) ----
+const NUEVO_DESDE = new Date(2026, 0, 1);
+let PRIMER_CIERRE = new Map(), primerCierreFirma = '';
+function primerCierre(nombre) {
+  const firma = DATA.length + '|' + DATA.reduce((s, r) => s + (r.cierre || '').length + (r.consignatario || '').length, 0);
+  if (firma !== primerCierreFirma) {   // se recalcula solo si cambiaron los datos
+    PRIMER_CIERRE = new Map();
+    DATA.forEach(r => { const k = empresaKey(r.consignatario || ''), d = parseDate(r.cierre); if (k && d && (!PRIMER_CIERRE.has(k) || d < PRIMER_CIERRE.get(k))) PRIMER_CIERRE.set(k, d); });
+    primerCierreFirma = firma;
+  }
+  return PRIMER_CIERRE.get(empresaKey(nombre || '')) || null;
+}
+const esClienteNuevo = nombre => { const d = primerCierre(nombre); return !!d && d >= NUEVO_DESDE; };
+// Filas para Excel/CSV con la marca CLIENTE NUEVO (junto a CONSIGNATARIO)
+const HEADERS_EXPORT = (() => { const h = EXCEL_COLUMNS.map(c => c[1]); h.splice(h.indexOf('CONSIGNATARIO') + 1, 0, 'CLIENTE NUEVO'); return h; })();
+const filasExport = data => rowsToSheet(data).map((o, i) => ({ ...o, 'CLIENTE NUEVO': esClienteNuevo(data[i].consignatario) ? 'SI' : 'NO' }));
+
 function downloadExcel(data, filename) {
   if (!window.XLSX) { alert('No se pudo cargar la librería de Excel (revisa tu conexión a internet).'); return; }
-  const ws = XLSX.utils.json_to_sheet(rowsToSheet(data), { header: EXCEL_COLUMNS.map(c => c[1]) });
-  ws['!cols'] = EXCEL_COLUMNS.map(c => ({ wch: Math.max(12, c[1].length + 2) }));
-  ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: data.length, c: EXCEL_COLUMNS.length - 1 } }) };
+  const ws = XLSX.utils.json_to_sheet(filasExport(data), { header: HEADERS_EXPORT });
+  ws['!cols'] = HEADERS_EXPORT.map(h => ({ wch: Math.max(12, h.length + 2) }));
+  ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: data.length, c: HEADERS_EXPORT.length - 1 } }) };
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Oportunidades');
   if (typeof CLIENTES !== 'undefined' && CLIENTES.length) {
     const semanas = [...new Set(CLIENTES.flatMap(c => (c.seguimiento || []).map(x => x.semana)))].sort((a, b) => a - b);
     const filas = CLIENTES.map(c => ({ ...Object.fromEntries(CLIENT_COLUMNS.map(([k, h]) => [h, c[k] ?? ''])),
+      'CLIENTE NUEVO': esClienteNuevo(c.empresa) ? 'SI' : 'NO', 'PRIMER CIERRE': primerCierre(c.empresa) ? fmtDate(primerCierre(c.empresa)) : '',
       ...Object.fromEntries(semanas.map(n => ['SEMANA ' + n, ((c.seguimiento || []).find(x => x.semana === n) || {}).nota || ''])) }));
-    const wc = XLSX.utils.json_to_sheet(filas, { header: [...CLIENT_COLUMNS.map(c => c[1]), ...semanas.map(n => 'SEMANA ' + n)] });
-    wc['!cols'] = CLIENT_COLUMNS.map(() => ({ wch: 22 }));
+    const hc = [...CLIENT_COLUMNS.map(c => c[1]), 'CLIENTE NUEVO', 'PRIMER CIERRE', ...semanas.map(n => 'SEMANA ' + n)];
+    const wc = XLSX.utils.json_to_sheet(filas, { header: hc });
+    wc['!cols'] = hc.map(() => ({ wch: 22 }));
+    wc['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: filas.length, c: hc.length - 1 } }) };
     XLSX.utils.book_append_sheet(wb, wc, 'Clientes');
   }
   XLSX.writeFile(wb, filename);
@@ -1397,7 +1417,7 @@ function rowHtml(r) {
     <td class="px-3 py-2 font-medium text-slate-700 whitespace-nowrap">${cellVal(r, 'ro')}</td>
     <td class="px-2 py-2.5 text-center"><span class="inline-block w-3 h-3 rounded-full ${semClasses[sem]}"></span></td>
     <td class="px-3 py-2 text-slate-600 whitespace-nowrap">${cellVal(r, 'cierre')}</td>
-    <td class="px-3 py-2">${cellVal(r, 'consignatario')}</td>
+    <td class="px-3 py-2">${cellVal(r, 'consignatario')}${esClienteNuevo(r.consignatario) ? ' <span class="text-[10px] rounded px-1.5 py-0.5 bg-emerald-100 text-emerald-700 whitespace-nowrap">Nuevo</span>' : ''}</td>
     <td class="px-3 py-2 text-slate-600 whitespace-nowrap">${cellVal(r, 'etd')}</td>
     <td class="px-3 py-2 text-slate-600 whitespace-nowrap">${cellVal(r, 'eta')}</td>
     <td class="px-3 py-2 text-slate-600">${cellVal(r, 'ref')}</td>
@@ -1492,7 +1512,8 @@ function renderKPIs(rows) {
   const mesRef = FILTERS.cierre || mesCierre({ cierre: fmtDate(hoy()) });
   const nuevos = [...primero.values()].filter(x => x.m === mesRef);
   set('kNuevos', nuevos.length);
-  set('kNuevosSub', `${mesLabel(mesRef)}${nuevos.length ? ' · ' + nuevos.slice(0, 2).map(x => x.n).join(', ') + (nuevos.length > 2 ? '…' : '') : ''}`);
+  const total26 = [...primero.values()].filter(x => x.m >= '2026-01').length;
+  set('kNuevosSub', `${mesLabel(mesRef)}${nuevos.length ? ' · ' + nuevos.slice(0, 2).map(x => x.n).join(', ') + (nuevos.length > 2 ? '…' : '') : ''} · ${total26} nuevos desde 2026`);
   const flete = emb.filter(esFlete), sli = emb.filter(esSLI);
   set('kFlete', flete.length);
   set('kFleteSub', emb.length ? `${Math.round(flete.length / emb.length * 100)}% de los embarques` : '—');
@@ -1728,8 +1749,8 @@ const TASAS_KEY = 'crm_tasas_seguro_v1';
 
 // ============ CSV ============
 function exportCSV() {
-  const rows = rowsToSheet(filteredRows());
-  const headers = EXCEL_COLUMNS.map(c => c[1]);
+  const data = filteredRows(), rows = filasExport(data);
+  const headers = HEADERS_EXPORT;
   const q = v => `"${(v ?? '').toString().replace(/"/g, '""')}"`;
   const csv = '﻿' + headers.map(q).join(',') + '\n' + rows.map(o => headers.map(h => q(o[h])).join(',')).join('\n');
   const a = document.createElement('a');
@@ -1972,7 +1993,7 @@ function contactBtns(c) {
 }
 
 const CLI_COLS = [
-  { key:'empresa',   label:'Empresa / contacto', value: c => [c.empresa, c.contacto, c.estado].filter(Boolean).join(' · '), w:'min-w-[180px]' },
+  { key:'empresa',   label:'Empresa / contacto', value: c => [c.empresa, c.contacto, c.estado, esClienteNuevo(c.empresa) ? 'Nuevo 2026' : ''].filter(Boolean).join(' · '), w:'min-w-[180px]' },
   { key:'medios',    label:'Celular / correo',   value: c => [c.celular, c.correo].filter(Boolean).join(' · '), w:'min-w-[170px]' },
   { key:'ubicacion', label:'Dirección / distrito', value: c => [c.direccion, c.distrito].filter(Boolean).join(' · '), w:'min-w-[160px]' },
   { key:'gestion',   label:'Última gestión', value: c => ultimaGestion(c) ? `S${ultimaGestion(c).semana} ${ultimaGestion(c).nota}` : '', w:"w-[160px]" },
@@ -2014,7 +2035,7 @@ function renderClientes() {
     const ug = ultimaGestion(c);
     return `
     <tr class="row-hover text-xs" data-emp="${esc(c.empresa)}" onclick="openCliModal(this.dataset.emp)">
-      <td class="px-2.5 py-1.5"><div class="max-w-[200px]">${dos(`<span class="font-medium text-slate-800 text-[13px]" title="${esc(c.empresa)}">${esc(c.empresa)}</span>`, (c.estado ? `<span class="text-[10px] rounded-full px-1.5 bg-slate-100 text-slate-500 mr-1">${esc(c.estado)}</span>` : '') + esc(c.contacto))}</div></td>
+      <td class="px-2.5 py-1.5"><div class="max-w-[200px]">${dos(`<span class="font-medium text-slate-800 text-[13px]" title="${esc(c.empresa)}">${esc(c.empresa)}</span>${esClienteNuevo(c.empresa) ? ' <span class="text-[10px] rounded px-1.5 py-0.5 bg-emerald-100 text-emerald-700 whitespace-nowrap">Nuevo 2026</span>' : ''}`, (c.estado ? `<span class="text-[10px] rounded-full px-1.5 bg-slate-100 text-slate-500 mr-1">${esc(c.estado)}</span>` : '') + esc(c.contacto))}</div></td>
       <td class="px-2.5 py-1.5 text-slate-600"><div class="max-w-[175px]">${dos(esc(c.celular), `<span title="${esc(c.correo)}">${esc(c.correo)}</span>`)}</div></td>
       <td class="px-2.5 py-1.5 text-slate-600"><div class="max-w-[165px]">${dos(`<span title="${esc(c.direccion)}">${esc(c.direccion)}</span>`, esc(c.distrito))}</div></td>
       <td class="px-2.5 py-1.5 max-w-[300px] text-slate-600">${ug ? `<div class="flex items-center gap-1.5 max-w-[150px]"><span class="shrink-0 text-[10px] rounded-full px-1.5 py-0.5 ${ug.semana === semana ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">S${ug.semana}</span><span class="truncate" title="${esc(ug.nota)}">${esc(ug.nota)}</span></div>` : dash}</td>
