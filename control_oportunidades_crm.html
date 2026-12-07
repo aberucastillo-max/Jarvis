@@ -156,7 +156,7 @@
   <div id="importFeedback" class="hidden mb-4 rounded-full px-4 py-2 text-sm"></div>
 
   <!-- TOTALIZADORES -->
-  <section data-view="resumen" class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
+  <section data-view="resumen" class="grid grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_150px] gap-4 mb-4">
     <div class="bg-card rounded-xl card kpi-card p-4" role="button" tabindex="0" data-kpi="emb" onclick="kpiDetalle('emb', event)">
       <p class="text-xs font-medium text-slate-500">Embarques</p>
       <p id="kEmb" class="text-xl font-semibold mt-0.5">0</p>
@@ -177,6 +177,10 @@
       <p id="kSli" class="text-xl font-semibold mt-0.5">0</p>
       <p id="kSliSub" class="text-xs text-slate-500 mt-1"></p>
     </div>
+    <button type="button" data-editor onclick="openROForm()" title="Registrar un RO nuevo" class="col-span-2 xl:col-span-1 btn-primary rounded-xl p-4 flex xl:flex-col items-center justify-center gap-2 text-sm font-semibold">
+      <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Nuevo RO
+    </button>
   </section>
   <!-- DETALLE DE UN INDICADOR (se cierra tocando en cualquier parte) -->
   <div id="kpiPop" class="hidden fixed inset-0 z-50 flex items-start justify-center px-3 pt-24 bg-slate-900/50">
