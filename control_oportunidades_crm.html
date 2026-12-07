@@ -94,13 +94,12 @@
 <nav class="hidden lg:block max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4">
   <div class="inline-flex gap-1 p-1 rounded-full bg-card card">
     <button type="button" class="nav-pill active px-5 py-2 text-sm font-medium flex items-center gap-2" data-nav="resumen" onclick="setView('resumen')"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg> Resumen</button>
-    <button type="button" class="nav-pill px-5 py-2 text-sm font-medium flex items-center gap-2" data-nav="operaciones" onclick="setView('operaciones')"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg> Operaciones</button>
     <button type="button" class="nav-pill px-5 py-2 text-sm font-medium flex items-center gap-2" data-nav="clientes" onclick="setView('clientes')"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg> Clientes</button>
     <button type="button" class="nav-pill px-5 py-2 text-sm font-medium flex items-center gap-2" onclick="goTo(pageUrl('gantt'))"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> Calendario ETD/ETA</button>
   </div>
 </nav>
 <nav class="lg:hidden fixed bottom-3 inset-x-3 z-40 bg-card card rounded-xl px-2 py-2 flex justify-around">
-  <button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] active" data-nav="resumen" onclick="setView('resumen')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Inicio</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="operaciones" onclick="setView('operaciones')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>RO</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="seguimiento" onclick="setView('seguimiento')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>Alertas</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="clientes" onclick="setView('clientes')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span>Clientes</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="calendario" onclick="goTo(pageUrl('gantt'))"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>ETD/ETA</button>
+  <button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] active" data-nav="resumen" onclick="setView('resumen')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Inicio</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="seguimiento" onclick="setView('seguimiento')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>Alertas</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="clientes" onclick="setView('clientes')"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span>Clientes</button><button type="button" class="bnav-item flex flex-col items-center gap-0.5 text-[10px] " data-nav="calendario" onclick="goTo(pageUrl('gantt'))"><span class="bnav-ico w-11 h-11 rounded-full flex items-center justify-center"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>ETD/ETA</button>
 </nav>
 
 <div id="appGrid" class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-4 lg:items-start">
@@ -2021,6 +2020,7 @@ async function submitROForm(ev) {
 // ============ VISTAS (pestañas) ============
 let VIEW = 'resumen';
 function setView(v) {
+  if (v === 'operaciones') v = 'resumen';   // la tabla de operaciones está en Resumen
   VIEW = v;
   try { localStorage.setItem('crm_view', v); } catch (e) {}
   const desktop = window.innerWidth >= 1024;
@@ -2235,7 +2235,8 @@ function verOperacionesCliente() {
   const nombre = currentCli; if (!document.getElementById('cliModal').classList.contains('hidden')) closeCliModal(); clearFilters();
   const inp = document.querySelector('.th-filter[data-key="consignatario"]');
   inp.value = nombre; FILTERS.consignatario = nombre; inp.classList.add('active');
-  setView('operaciones'); applyFilters();
+  setView('resumen'); applyFilters();
+  document.getElementById('tbody').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ---- Alta / edición de cliente ----
@@ -2639,7 +2640,7 @@ function irADestino(h) {
   if (!h) return false;
   const [k, v] = h.split('=');
   const val = decodeURIComponent(v || '');
-  if (k === 'ro' && val) { const r = DATA.find(x => x.ro === val); if (r) { setView('operaciones'); openModal(val); } }
+  if (k === 'ro' && val) { const r = DATA.find(x => x.ro === val); if (r) { setView('resumen'); openModal(val); } }
   else if (k === 'vista' && ['resumen', 'operaciones', 'clientes', 'seguimiento'].includes(val)) setView(val);
   else if (k === 'jarvis') { jvBriefing(); }
   else if (k === 'novedades') {
@@ -3501,7 +3502,7 @@ async function jvAsk(texto) {
   if (/(sin (etd|eta|fecha)|no tienen? (etd|eta)|sin confirmar|confirmad)/.test(q)) return jvSay(jvSinFechas());
   if (/(esta semana|de la semana|semana actual)/.test(q) && /(cerr|creado|nuevo|ro\b|cierre)/.test(q)) return jvSay(jvSemana());
   if (/(no (han|ha) pagado|por pagar|sin pagar|deben pagar|quien debe)/.test(q)) return jvSay(jvPorPagar());
-  const nav = [['client', 'clientes', 'Abriendo clientes.'], ['operacion', 'operaciones', 'Abriendo operaciones.'], ['resumen', 'resumen', 'Abriendo el resumen.'], ['calendario', 'gantt', 'Abriendo el calendario de ETD y ETA.']];
+  const nav = [['client', 'clientes', 'Abriendo clientes.'], ['operacion', 'resumen', 'Las operaciones están en el resumen.'], ['resumen', 'resumen', 'Abriendo el resumen.'], ['calendario', 'gantt', 'Abriendo el calendario de ETD y ETA.']];
   if (/\b(abre|abrir|muestra|mostrar|ir a|ve a|llevame)\b/.test(q)) {
     const n = nav.find(([k]) => q.includes(k));
     if (n) { await jvSay(n[2]); return n[1] === 'gantt' ? goTo(pageUrl('gantt')) : setView(n[1]); }
