@@ -328,7 +328,7 @@
     <div class="sticky top-0 z-10 bg-card border-b border-slate-100 px-5 py-4 flex items-center justify-between rounded-t-xl">
       <div>
         <h2 id="roFormTitle" class="text-lg font-semibold">Nuevo RO</h2>
-        <p class="text-xs text-slate-500"><span class="text-red-600 font-semibold">*</span> obligatorio (nunca vacío) · <span class="text-amber-600 font-semibold">●</span> importante</p>
+        <p class="text-xs text-slate-500"><span class="text-red-600 font-semibold">*</span> obligatorio (puedes guardar sin él; queda en Datos faltantes) · <span class="text-amber-600 font-semibold">●</span> importante</p>
       </div>
       <button type="button" onclick="closeROForm()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
     </div>
@@ -1982,7 +1982,8 @@ async function submitROForm(ev) {
   if (!(r.comision > 0) && r.profit && r.comisionPct) r.comision = Math.round(r.profit * r.comisionPct * 100) / 100;   // PROFIT × %
   if (!(r.comisionBroker > 0) && r.comisionBrokerTexto) { const pc = parseComisionTexto(r.comisionBrokerTexto); r.comisionBroker = pc.monto; if (!r.comisionBrokerIgv) r.comisionBrokerIgv = pc.igv ? 'SI' : 'NO'; }
   const fl = faltantes(r);
-  if (fl.obligatorios.length) return fail('Completa los datos obligatorios: ' + fl.obligatorios.map(k => LABELS[k]).join(', ') + '.');
+  // Sin exigir los datos obligatorios: se guarda igual y quedan señalados en Datos faltantes. Solo el RO es necesario.
+  if (isBlank(r.ro)) return fail('Ingresa el número de RO.');
   const wasEditing = editingRO;
   if (!wasEditing && DATA.some(x => String(x.ro).toLowerCase() === r.ro.toLowerCase())) return fail(`Ya existe el RO ${r.ro}.`);
   const etd = parseDate(r.etd), eta = parseDate(r.eta);
@@ -1992,9 +1993,10 @@ async function submitROForm(ev) {
   if (r.cobradoBroker > (Number(r.comisionBroker) || 0) + 0.001) return fail('La comisión broker cobrada no puede superar su monto.');
   if (r.cobrado > 0 && !r.fechaCobro) r.fechaCobro = fmtDate(hoy());
   if (r.cobradoBroker > 0 && !r.fechaCobroBroker) r.fechaCobroBroker = fmtDate(hoy());
-  if (fl.importantes.length && !warnedImportant) {
+  const pendientes = [...fl.obligatorios, ...fl.importantes];
+  if (pendientes.length && !warnedImportant) {   // aviso, no bloqueo: el segundo Guardar registra igual
     warnedImportant = true;
-    return fail('Faltan datos importantes: ' + fl.importantes.map(k => LABELS[k]).join(', ') + '. Pulsa Guardar otra vez para continuar igual.', true);
+    return fail('Faltan datos: ' + pendientes.map(k => LABELS[k]).join(', ') + '. Pulsa el botón otra vez para registrar igual (quedarán en Datos faltantes).', true);
   }
   const btn = document.getElementById('roFormSave');
   const label = btn.textContent;

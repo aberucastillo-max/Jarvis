@@ -283,8 +283,7 @@ function createRO(token, obj) {
     const sh = opsSheet_();
     const heads = headers_(sh);
     if (findRoRow_(sh, heads, ro) > 0) throw new Error('Ya existe el RO ' + ro + '.');
-    const faltan = REQUIRED_HEADERS.filter(h => !String(obj[h] == null ? '' : obj[h]).trim());
-    if (faltan.length) throw new Error('Faltan datos obligatorios: ' + faltan.join(', ') + '.');
+    if (!String(obj.RO == null ? '' : obj.RO).trim()) throw new Error('Falta el número de RO.');   // el resto puede quedar vacío
     obj['Creado por'] = s.usuario;
     obj['Actualizado por'] = s.usuario;
     const row = heads.map(h => h === 'Actualizado' ? new Date() : (h in obj ? toCell_(h, obj[h]) : ''));
