@@ -49,6 +49,9 @@
   .th-filter.active { border-color: #00d26a !important; }
   select.th-filter { max-width: 150px; text-overflow: ellipsis; }
   thead.sticky-head th { position: sticky; top: 0; z-index: 2; }
+  .kpi-card { border-color: #00d26a !important; cursor: pointer; transition: box-shadow .15s ease; }
+  .kpi-card:hover, .kpi-card:focus-visible { box-shadow: 0 0 14px rgba(0,210,106,.35); outline: none; }
+  .kpi-pop { border: 1px solid #00d26a; box-shadow: 0 0 22px rgba(0,210,106,.25); }
   .nav-pill { color: #00d26a; border: 1px solid rgba(0,210,106,.35); }
   .nav-pill.active { background: #00d26a; color: #0d0d0d; border-color: #00d26a; box-shadow: 0 0 14px rgba(0,210,106,.45); font-weight: 600; }
   .nav-pill:not(.active):hover { background: rgba(0,210,106,.12); color: #3ee88a; }
@@ -155,27 +158,38 @@
 
   <!-- TOTALIZADORES -->
   <section data-view="resumen" class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
-    <div class="bg-card rounded-xl card p-4">
+    <div class="bg-card rounded-xl card kpi-card p-4" role="button" tabindex="0" data-kpi="emb" onclick="kpiDetalle('emb', event)">
       <p class="text-xs font-medium text-slate-500">Embarques</p>
       <p id="kEmb" class="text-xl font-semibold mt-0.5">0</p>
       <p id="kEmbSub" class="text-xs text-slate-500 mt-1"></p>
     </div>
-    <div class="bg-card rounded-xl card p-4">
+    <div class="bg-card rounded-xl card kpi-card p-4" role="button" tabindex="0" data-kpi="nuevos" onclick="kpiDetalle('nuevos', event)">
       <p class="text-xs font-medium text-slate-500">Clientes nuevos</p>
       <p id="kNuevos" class="text-xl font-semibold mt-0.5">0</p>
       <p id="kNuevosSub" class="text-xs text-slate-500 mt-1 truncate"></p>
     </div>
-    <div class="bg-card rounded-xl card p-4">
+    <div class="bg-card rounded-xl card kpi-card p-4" role="button" tabindex="0" data-kpi="flete" onclick="kpiDetalle('flete', event)">
       <p class="text-xs font-medium text-slate-500">Servicio Flete</p>
       <p id="kFlete" class="text-xl font-semibold mt-0.5">0</p>
       <p id="kFleteSub" class="text-xs text-slate-500 mt-1"></p>
     </div>
-    <div class="bg-card rounded-xl card p-4">
+    <div class="bg-card rounded-xl card kpi-card p-4" role="button" tabindex="0" data-kpi="sli" onclick="kpiDetalle('sli', event)">
       <p class="text-xs font-medium text-slate-500">Servicio SLI</p>
       <p id="kSli" class="text-xl font-semibold mt-0.5">0</p>
       <p id="kSliSub" class="text-xs text-slate-500 mt-1"></p>
     </div>
   </section>
+  <!-- DETALLE DE UN INDICADOR (se cierra tocando en cualquier parte) -->
+  <div id="kpiPop" class="hidden fixed inset-0 z-50 flex items-start justify-center px-3 pt-24 bg-slate-900/50">
+    <div class="kpi-pop w-full max-w-xl bg-card rounded-xl shadow-xl card max-h-[70vh] flex flex-col fade-in">
+      <div class="px-4 py-3 border-b border-slate-200">
+        <h3 id="kpiPopTitulo" class="text-sm font-semibold text-slate-800"></h3>
+        <p id="kpiPopSub" class="text-[11px] text-slate-500"></p>
+      </div>
+      <ul id="kpiPopLista" class="overflow-y-auto divide-y divide-slate-100 text-sm"></ul>
+      <p class="px-4 py-2 text-[10px] text-slate-400 border-t border-slate-200">Toca en cualquier parte para cerrar · toca un RO para ver su ficha</p>
+    </div>
+  </div>
   <div data-view="resumen" class="flex justify-end -mt-3 mb-5">
     <label class="flex items-center gap-2 text-xs text-slate-500">Periodo de los indicadores
       <select id="kpiPeriodo" onchange="renderKPIs()" class="rounded-full px-2.5 py-1 text-xs"></select></label>
@@ -1515,6 +1529,38 @@ function kpiPeriodoOpciones() {
     + `<optgroup label="Año">${anios.map(a => `<option value="a:${a}">Año ${a}</option>`).join('')}<option value="todo">Todo el historial</option></optgroup>`;
   sel.value = [...sel.options].some(o => o.value === actual) ? actual : 'm:' + hoyMes;
 }
+let KPI_LISTAS = null;
+function kpiDetalle(tipo, ev) {
+  if (ev) ev.stopPropagation();
+  if (!KPI_LISTAS) renderKPIs();
+  const L = KPI_LISTAS, cierreOrden = (a, b) => (parseDate(b.cierre) || 0) - (parseDate(a.cierre) || 0) || String(b.ro).localeCompare(String(a.ro));
+  const titulos = { emb: 'Embarques', nuevos: 'Clientes nuevos', flete: 'Servicio Flete', sli: 'Servicio SLI' };
+  let html;
+  if (tipo === 'nuevos') {
+    const lista = [...L.nuevos].sort((a, b) => b.m.localeCompare(a.m) || a.n.localeCompare(b.n));
+    html = lista.map(x => { const ops = opsDe(x.n); return `<li class="px-4 py-2.5 flex items-center justify-between gap-3">
+      <div class="min-w-0"><p class="font-medium text-slate-800 truncate">${esc(x.n)}</p>
+      <p class="text-[11px] text-slate-500">Primer cierre ${esc(fmtDate(primerCierre(x.n)))} · ${ops.length} RO</p></div>
+      <span class="text-[10px] rounded px-1.5 py-0.5 bg-emerald-100 text-emerald-700 shrink-0">Nuevo</span></li>`; }).join('');
+    document.getElementById('kpiPopSub').textContent = `${lista.length} empresas con su primer cierre en ${L.etiqueta}`;
+  } else {
+    const lista = [...L[tipo]].sort(cierreOrden);
+    html = lista.map(r => `<li class="px-4 py-2 flex items-center justify-between gap-3 row-hover" data-ro="${esc(r.ro)}" onclick="event.stopPropagation(); cerrarKpi(); openModal(this.dataset.ro)">
+      <div class="min-w-0"><p class="text-slate-800"><span class="font-semibold">RO ${esc(r.ro)}</span> · <span class="text-slate-600">${esc(r.consignatario || 'sin consignatario')}</span></p>
+      <p class="text-[11px] text-slate-500 truncate">${esc(r.servicio || 'sin servicio')} · cierre ${esc(r.cierre || '—')}${tipo === 'sli' ? ` · correo aduana ${r.correoAduana ? 'enviado ' + esc(r.correoAduana) : 'pendiente'}` : ''}</p></div>
+      <span class="text-[10px] rounded px-1.5 py-0.5 shrink-0 ${r.estado === 'ABIERTA' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${esc(r.estado || '')}</span></li>`).join('');
+    document.getElementById('kpiPopSub').textContent = `${lista.length} cierres en ${L.etiqueta}`;
+  }
+  document.getElementById('kpiPopTitulo').textContent = titulos[tipo];
+  document.getElementById('kpiPopLista').innerHTML = html || '<li class="px-4 py-4 text-center text-xs text-slate-500">No hay registros en este periodo.</li>';
+  document.getElementById('kpiPop').classList.remove('hidden');
+}
+function cerrarKpi() { document.getElementById('kpiPop').classList.add('hidden'); }
+// se cierra tocando en cualquier parte de la página (o con Escape)
+document.addEventListener('click', () => { const p = document.getElementById('kpiPop'); if (p && !p.classList.contains('hidden')) cerrarKpi(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarKpi(); });
+document.addEventListener('keydown', e => { const c = e.target.closest && e.target.closest('[data-kpi]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); kpiDetalle(c.dataset.kpi, e); } });
+
 function renderKPIs() {
   const sel = document.getElementById('kpiPeriodo');
   if (!sel.options.length) kpiPeriodoOpciones();
@@ -1532,6 +1578,7 @@ function renderKPIs() {
   set('kNuevos', nuevos.length);
   set('kNuevosSub', nuevos.length ? nuevos.slice(0, 2).map(x => x.n).join(', ') + (nuevos.length > 2 ? '…' : '') : `Sin clientes nuevos en ${etiqueta}`);
   const flete = emb.filter(esFlete), sli = emb.filter(esSLI);
+  KPI_LISTAS = { etiqueta, emb, nuevos, flete, sli };
   set('kFlete', flete.length);
   set('kFleteSub', emb.length ? `${Math.round(flete.length / emb.length * 100)}% de los embarques` : '—');
   set('kSli', sli.length);
