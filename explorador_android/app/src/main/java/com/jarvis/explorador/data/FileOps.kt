@@ -218,15 +218,29 @@ object FileOps {
         val out = uniqueFile(dir, zip.nameWithoutExtension, "")
         if (!out.mkdirs()) throw IOException("No se pudo crear la carpeta destino.")
         val root = out.canonicalPath + File.separator
+        // Límites contra "bombas ZIP": máx. 100 000 entradas, 20 GB y no más que el espacio libre.
+        val maxBytes = minOf(20L * 1024 * 1024 * 1024, dir.usableSpace - 50L * 1024 * 1024)
+        var total = 0L
+        var entries = 0
         ZipInputStream(BufferedInputStream(FileInputStream(zip))).use { zis ->
+            val buf = ByteArray(64 * 1024)
             while (true) {
                 val e = zis.nextEntry ?: break
+                if (++entries > 100_000) throw IOException("El ZIP tiene demasiados archivos.")
                 val f = File(out, e.name)
                 if (!f.canonicalPath.startsWith(root)) throw IOException("Entrada no válida en el ZIP: ${e.name}")
                 if (e.isDirectory) f.mkdirs()
                 else {
                     f.parentFile?.mkdirs()
-                    FileOutputStream(f).use { zis.copyTo(it) }
+                    FileOutputStream(f).use { os ->
+                        while (true) {
+                            val n = zis.read(buf)
+                            if (n < 0) break
+                            total += n
+                            if (total > maxBytes) throw IOException("El contenido del ZIP es demasiado grande para extraerlo.")
+                            os.write(buf, 0, n)
+                        }
+                    }
                     if (e.time > 0) f.setLastModified(e.time)
                 }
                 zis.closeEntry()

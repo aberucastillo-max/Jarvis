@@ -22,6 +22,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Compilar APK
         run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
+      - name: Auditoría de seguridad del APK (permisos y componentes expuestos)
+        run: |
+          M=$(find app/build/intermediates -path "*release*" -name AndroidManifest.xml | grep -i merged | head -1)
+          echo "Manifiesto final: $M"
+          echo "== Permisos finales (incluidas librerías) =="
+          grep -o 'uses-permission[^>]*android:name="[^"]*"' "$M" | sed 's/.*name=//' | sort -u
+          echo "== Componentes exportados =="
+          grep -B2 -A2 'android:exported="true"' "$M" | grep -o 'android:name="[^"]*"' | sort -u
+          if grep -q 'android.permission.INTERNET' "$M"; then
+            echo "::error::El APK pide acceso a Internet; esta app debe funcionar sin red."
+            exit 1
+          fi
+          echo "OK: el APK no tiene permiso de Internet (no puede abrir puertos ni enviar datos)."
       - name: Renombrar APK
         run: cp app/build/outputs/apk/release/app-release.apk Explorador.apk
       - uses: actions/upload-artifact@v4
