@@ -1,6 +1,13 @@
 package com.jarvis.explorador.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
+import androidx.compose.material3.Slider
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalConfiguration
 import android.app.Activity
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.material.icons.automirrored.filled.Redo
@@ -193,6 +200,13 @@ fun ExplorerScreen(vm: ExplorerViewModel) {
 
     val requestDialog: (DialogReq) -> Unit = { dialog = it }
     val onInteract: () -> Unit = { runCatching { rootFocus.requestFocus() } }
+    val narrow = LocalConfiguration.current.screenWidthDp < 900
+    var navOverlay by remember { mutableStateOf(false) }
+    var previewOverlay by remember { mutableStateOf(false) }
+    val navOn = if (narrow) navOverlay else s.showNav
+    val previewOn = if (narrow) previewOverlay else s.showPreview
+    val toggleNav: () -> Unit = { if (narrow) { navOverlay = !navOverlay; previewOverlay = false } else s.toggleNav() }
+    val togglePreview: () -> Unit = { if (narrow) { previewOverlay = !previewOverlay; navOverlay = false } else s.togglePreview() }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -206,19 +220,51 @@ fun ExplorerScreen(vm: ExplorerViewModel) {
                 .focusable()
                 .onKeyEvent { handleKey(vm, it, requestDialog) }
         ) {
-            CommandBar(vm, requestDialog)
+            CommandBar(vm, requestDialog, toggleNav, togglePreview, navOn, previewOn)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(Modifier.weight(1f).fillMaxWidth()) {
-                if (s.showNav) {
-                    NavPane(tab, Modifier.width(s.navWidth.dp).fillMaxHeight())
-                    Splitter { s.dragNav(it) }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                Row(Modifier.fillMaxSize()) {
+                    if (!narrow && s.showNav) {
+                        NavPane(tab, Modifier.width(s.navWidth.dp).fillMaxHeight())
+                        Splitter { s.dragNav(it) }
+                    }
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        PanesArea(vm, requestDialog, onInteract)
+                    }
+                    if (!narrow && s.showPreview) {
+                        Splitter { s.dragPreview(-it) }
+                        PreviewPane(tab, Modifier.width(s.previewWidth.dp).fillMaxHeight())
+                    }
                 }
-                Box(Modifier.weight(1f).fillMaxHeight()) {
-                    PanesArea(vm, requestDialog, onInteract)
+                // Pantalla estrecha (vertical): los paneles flotan encima sin quitar espacio al contenido.
+                if (narrow && (navOverlay || previewOverlay)) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.35f))
+                            .pointerInput(Unit) { detectTapGestures { navOverlay = false; previewOverlay = false } }
+                    )
                 }
-                if (s.showPreview) {
-                    Splitter { s.dragPreview(-it) }
-                    PreviewPane(tab, Modifier.width(s.previewWidth.dp).fillMaxHeight())
+                if (narrow && navOverlay) {
+                    NavPane(
+                        tab,
+                        Modifier
+                            .align(Alignment.CenterStart)
+                            .width(300.dp)
+                            .fillMaxHeight()
+                            .shadow(12.dp)
+                            .background(MaterialTheme.colorScheme.background),
+                    ) { navOverlay = false }
+                }
+                if (narrow && previewOverlay) {
+                    PreviewPane(
+                        tab,
+                        Modifier
+                            .align(Alignment.CenterEnd)
+                            .width(360.dp)
+                            .fillMaxHeight()
+                            .shadow(12.dp),
+                    )
                 }
             }
             StatusBar(vm)
@@ -650,8 +696,15 @@ private fun SearchBox(vm: ExplorerTab, modifier: Modifier) {
 // ======================= Barra de comandos (global) =======================
 
 @Composable
-private fun CommandBar(vm: ExplorerViewModel, dialog: (DialogReq) -> Unit) {
-    vm.pane.doc?.let { d -> EditorCommandBar(vm, d, dialog); return }
+private fun CommandBar(
+    vm: ExplorerViewModel,
+    dialog: (DialogReq) -> Unit,
+    toggleNav: () -> Unit,
+    togglePreview: () -> Unit,
+    navOn: Boolean,
+    previewOn: Boolean,
+) {
+    vm.pane.doc?.let { d -> EditorCommandBar(vm, d, dialog, toggleNav, navOn); return }
     val tab = vm.tab
     val sel = tab.selection
     val hasSel = sel.isNotEmpty()
@@ -665,6 +718,8 @@ private fun CommandBar(vm: ExplorerViewModel, dialog: (DialogReq) -> Unit) {
                 .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            ToolButton(Icons.Filled.Menu, "Panel de navegación", false, active = navOn) { toggleNav() }
+            BarDivider()
             ToolButton(Icons.Filled.CreateNewFolder, "Nueva carpeta", labels) { dialog(DialogReq.NewFolder) }
             BarDivider()
             ToolButton(Icons.Filled.ContentCut, "Cortar", labels, hasSel) { tab.copySelection(true) }
@@ -688,14 +743,14 @@ private fun CommandBar(vm: ExplorerViewModel, dialog: (DialogReq) -> Unit) {
             PanesMenu(vm)
             BarDivider()
             SelectMenu(tab, labels)
-            ToolButton(Icons.Filled.VerticalSplit, "Vista previa", false, true, active = vm.s.showPreview) { vm.s.togglePreview() }
+            ToolButton(Icons.Filled.VerticalSplit, "Vista previa", false, true, active = previewOn) { togglePreview() }
             MoreMenu(vm, dialog)
         }
     }
 }
 
 @Composable
-private fun EditorCommandBar(vm: ExplorerViewModel, d: EditorDoc, dialog: (DialogReq) -> Unit) {
+private fun EditorCommandBar(vm: ExplorerViewModel, d: EditorDoc, dialog: (DialogReq) -> Unit, toggleNav: () -> Unit, navOn: Boolean) {
     val s = vm.s
     val pane = vm.pane
     val item = remember(d.file.path) { com.jarvis.explorador.data.FileOps.toItem(d.file) }
@@ -707,6 +762,8 @@ private fun EditorCommandBar(vm: ExplorerViewModel, d: EditorDoc, dialog: (Dialo
             .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        ToolButton(Icons.Filled.Menu, "Panel de navegación", false, active = navOn) { toggleNav() }
+        BarDivider()
         ToolButton(Icons.Filled.Save, "Guardar", true, d.dirty) { vm.saveDoc(d) }
         ToolButton(Icons.AutoMirrored.Filled.Undo, "Deshacer", false, d.undoCount > 0) { d.undo() }
         ToolButton(Icons.AutoMirrored.Filled.Redo, "Rehacer", false, d.redoCount > 0) { d.redo() }
@@ -836,6 +893,18 @@ private fun ViewMenu(vm: ExplorerViewModel) {
         DropdownMenu(open, { open = false }) {
             MenuHeader("Diseño")
             ViewMode.entries.forEach { m -> CheckItem(m.label, s.viewMode == m) { s.setView(m); open = false } }
+            MenuHeader("Tamaño de iconos y miniaturas: ${s.iconSize.toInt()} dp")
+            Slider(
+                value = s.iconSize,
+                onValueChange = { s.changeIconSize(it) },
+                valueRange = 48f..320f,
+                modifier = Modifier.width(280.dp).padding(horizontal = 16.dp),
+            )
+            Text(
+                "También: pellizca con dos dedos o Ctrl + rueda del ratón.",
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+            )
             HorizontalDivider()
             MenuHeader("Densidad de filas")
             Density.entries.forEach { d -> CheckItem("${d.label} (${d.rowDp} dp)", s.density == d) { s.setRowDensity(d) } }
@@ -997,7 +1066,12 @@ private fun StatusBar(vm: ExplorerViewModel) {
                 Spacer(Modifier.width(12.dp))
             }
             StatusViewToggle(Icons.AutoMirrored.Filled.ViewList, s.viewMode == ViewMode.DETAILS) { s.setView(ViewMode.DETAILS) }
-            StatusViewToggle(Icons.Filled.GridView, s.viewMode == ViewMode.LARGE_ICONS) { s.setView(ViewMode.LARGE_ICONS) }
+            StatusViewToggle(Icons.Filled.GridView, s.viewMode == ViewMode.LARGE_ICONS || s.viewMode == ViewMode.MEDIUM_ICONS) {
+                s.setView(ViewMode.LARGE_ICONS)
+            }
+            Spacer(Modifier.width(6.dp))
+            StatusViewToggle(Icons.Filled.ZoomOut, false) { s.zoomBy(0.8f); s.zoomEnd() }
+            StatusViewToggle(Icons.Filled.ZoomIn, false) { s.zoomBy(1.25f); s.zoomEnd() }
         }
     }
 }

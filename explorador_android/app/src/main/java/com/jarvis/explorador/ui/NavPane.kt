@@ -60,7 +60,7 @@ private sealed interface NavRow {
 }
 
 @Composable
-fun NavPane(vm: ExplorerTab, modifier: Modifier) {
+fun NavPane(vm: ExplorerTab, modifier: Modifier, onPicked: () -> Unit = {}) {
     val rows = buildList {
         add(NavRow.Header("Acceso rápido"))
         vm.quickAccess.forEach { q ->
@@ -104,8 +104,8 @@ fun NavPane(vm: ExplorerTab, modifier: Modifier) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 4.dp),
                 )
-                is NavRow.Quick -> QuickRow(vm, row)
-                is NavRow.Tree -> TreeRow(vm, row)
+                is NavRow.Quick -> QuickRow(vm, row, onPicked)
+                is NavRow.Tree -> TreeRow(vm, row, onPicked)
             }
         }
     }
@@ -113,7 +113,7 @@ fun NavPane(vm: ExplorerTab, modifier: Modifier) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun QuickRow(vm: ExplorerTab, row: NavRow.Quick) {
+private fun QuickRow(vm: ExplorerTab, row: NavRow.Quick, onPicked: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val current = vm.currentDir?.path == row.path
     Box {
@@ -125,7 +125,7 @@ private fun QuickRow(vm: ExplorerTab, row: NavRow.Quick) {
                 .clip(RoundedCornerShape(5.dp))
                 .background(if (current) selectionBg else Color.Transparent)
                 .combinedClickable(
-                    onClick = { vm.navigate(File(row.path)) },
+                    onClick = { vm.navigate(File(row.path)); onPicked() },
                     onLongClick = { menu = true },
                 )
                 .padding(start = 26.dp, end = 8.dp),
@@ -150,7 +150,7 @@ private fun QuickRow(vm: ExplorerTab, row: NavRow.Quick) {
 }
 
 @Composable
-private fun TreeRow(vm: ExplorerTab, row: NavRow.Tree) {
+private fun TreeRow(vm: ExplorerTab, row: NavRow.Tree, onPicked: () -> Unit) {
     val current = vm.currentDir?.path == row.path
     val expanded = row.path in vm.treeExpanded
     val loadedEmpty = vm.treeChildren[row.path]?.isEmpty() == true
@@ -160,7 +160,7 @@ private fun TreeRow(vm: ExplorerTab, row: NavRow.Tree) {
             .padding(horizontal = 4.dp)
             .clip(RoundedCornerShape(5.dp))
             .background(if (current) selectionBg else Color.Transparent)
-            .clickable { vm.navigate(File(row.path)) }
+            .clickable { vm.navigate(File(row.path)); onPicked() }
     ) {
         Row(
             Modifier.fillMaxWidth().height(34.dp).padding(start = (4 + row.depth * 14).dp, end = 8.dp),

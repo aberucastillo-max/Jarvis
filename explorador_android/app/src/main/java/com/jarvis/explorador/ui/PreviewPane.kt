@@ -69,6 +69,7 @@ import com.jarvis.explorador.data.FileItem
 import com.jarvis.explorador.data.FileTypes
 import com.jarvis.explorador.data.Fmt
 import com.jarvis.explorador.data.Meta
+import com.jarvis.explorador.data.Thumbnails
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -146,12 +147,29 @@ private fun PreviewContent(item: FileItem, vm: ExplorerTab) {
         item.category == Category.PDF -> PdfPreview(file)
         item.category == Category.AUDIO -> AudioPreview(item)
         FileTypes.isTextPreviewable(item.category) -> TextPreview(file)
+        (item.category == Category.DOC || item.category == Category.SHEET || item.category == Category.SLIDES ||
+            item.category == Category.APK) && Thumbnails.supports(item) -> DocPreview(item)
         else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(iconFor(item.category), null, tint = colorFor(item.category), modifier = Modifier.size(120.dp))
             if (!item.isDir) {
                 Text("No hay vista previa disponible.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
         }
+    }
+}
+
+/** Vista previa de Word / Excel / PowerPoint dibujada a partir de su contenido. */
+@Composable
+private fun DocPreview(item: FileItem) {
+    val ctx = LocalContext.current
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val px = if (constraints.hasBoundedWidth) constraints.maxWidth.coerceIn(200, 1400) else 800
+        val bmp by produceState(Thumbnails.cached(item, px), item.path, item.lastModified, px) {
+            if (value == null) value = Thumbnails.load(ctx, item, px)
+        }
+        val b = bmp
+        if (b == null) CircularProgressIndicator()
+        else Image(b.asImageBitmap(), item.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
     }
 }
 

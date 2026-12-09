@@ -1,6 +1,19 @@
 package com.jarvis.explorador.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
+import com.jarvis.explorador.data.Thumbnails
+import kotlin.math.abs
 import android.os.SystemClock
 import android.view.View
 import androidx.compose.foundation.draganddrop.DragAndDropSourceScope
@@ -146,6 +159,7 @@ fun ContentArea(vm: ExplorerTab, dialog: (DialogReq) -> Unit, onInteract: () -> 
     var menu by remember { mutableStateOf<MenuReq?>(null) }
     var lastDown by remember { mutableStateOf(Offset.Zero) }
     var area by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var marquee by remember { mutableStateOf<Rect?>(null) }
     val haptic = LocalHapticFeedback.current
     val cb = remember(vm) {
         ItemCallbacks(vm, dialog, onInteract) { item ->
@@ -164,13 +178,65 @@ fun ContentArea(vm: ExplorerTab, dialog: (DialogReq) -> Unit, onInteract: () -> 
                 awaitPointerEventScope {
                     while (true) {
                         val e = awaitPointerEvent(PointerEventPass.Initial)
+                        val toRoot = { p: Offset -> area?.localToRoot(p) ?: p }
+                        // Ctrl + rueda del ratón: cambiar tamaño de iconos / vista
+                        if (e.type == PointerEventType.Scroll && e.keyboardModifiers.isCtrlPressed) {
+                            val dy = e.changes.firstOrNull()?.scrollDelta?.y ?: 0f
+                            if (dy != 0f) { vm.s.zoomBy(if (dy < 0) 1.12f else 0.89f); vm.s.zoomEnd() }
+                            e.changes.forEach { it.consume() }
+                            continue
+                        }
                         if (e.type != PointerEventType.Press) continue
                         val ch = e.changes.firstOrNull() ?: continue
                         lastDown = ch.position
+                        // Ratón, botón principal: Ctrl+clic, Mayús+clic y selección con recuadro
+                        if (ch.type == PointerType.Mouse && e.buttons.isPrimaryPressed) {
+                            val mods = e.keyboardModifiers
+                            val hitPath = vm.hit(toRoot(ch.position))
+                            if (hitPath != null && (mods.isCtrlPressed || mods.isShiftPressed)) {
+                                e.changes.forEach { it.consume() }
+                                onInteract()
+                                val item = vm.currentItems.firstOrNull { it.path == hitPath }
+                                if (item != null) {
+                                    if (mods.isShiftPressed) vm.selectRange(vm.focused?.path ?: hitPath, hitPath) else vm.toggle(item)
+                                }
+                                while (true) {
+                                    val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                    ev.changes.forEach { it.consume() }
+                                    if (ev.type == PointerEventType.Release || !ev.buttons.isPrimaryPressed) break
+                                }
+                                continue
+                            }
+                            if (hitPath == null) {
+                                e.changes.forEach { it.consume() }
+                                onInteract()
+                                val base = if (mods.isCtrlPressed) vm.selection else emptySet()
+                                val start = ch.position
+                                var moved = false
+                                while (true) {
+                                    val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                    val c = ev.changes.firstOrNull() ?: break
+                                    c.consume()
+                                    if (ev.type == PointerEventType.Release || !ev.buttons.isPrimaryPressed) break
+                                    if (!moved && (c.position - start).getDistance() > viewConfiguration.touchSlop) moved = true
+                                    if (moved) {
+                                        val r = Rect(
+                                            minOf(start.x, c.position.x), minOf(start.y, c.position.y),
+                                            maxOf(start.x, c.position.x), maxOf(start.y, c.position.y),
+                                        )
+                                        marquee = r
+                                        val rr = Rect(toRoot(r.topLeft), toRoot(r.bottomRight))
+                                        vm.setSelectionPaths(base + vm.pathsIn(rr))
+                                    }
+                                }
+                                marquee = null
+                                if (!moved && !mods.isCtrlPressed) vm.clearSelection()
+                                continue
+                            }
+                        }
                         if (!e.buttons.isSecondaryPressed) continue
                         e.changes.forEach { it.consume() }
                         onInteract()
-                        val toRoot = { p: Offset -> area?.localToRoot(p) ?: p }
                         val start = vm.hit(toRoot(ch.position))
                         var moved = false
                         var last = ch.position
@@ -192,6 +258,27 @@ fun ContentArea(vm: ExplorerTab, dialog: (DialogReq) -> Unit, onInteract: () -> 
                         }
                         menu = MenuReq(if (moved) vm.focused ?: item else item, last)
                     }
+                }
+            }
+            // Zoom con dos dedos: tamaño de iconos y paso entre Detalles / Mosaicos / Iconos
+            .pointerInput(vm) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    var zooming = false
+                    do {
+                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                        if (ev.changes.count { it.pressed } >= 2) {
+                            val z = ev.calculateZoom()
+                            if (zooming || abs(z - 1f) > 0.01f) {
+                                zooming = true
+                                if (z != 1f) vm.s.zoomBy(z)
+                                ev.changes.forEach { it.consume() }
+                            }
+                        } else if (zooming) {
+                            ev.changes.forEach { it.consume() }
+                        }
+                    } while (ev.changes.any { it.pressed })
+                    if (zooming) vm.s.zoomEnd()
                 }
             }
             .pointerInput(vm) {
@@ -216,8 +303,17 @@ fun ContentArea(vm: ExplorerTab, dialog: (DialogReq) -> Unit, onInteract: () -> 
                 ViewMode.DETAILS -> DetailsView(cb)
                 ViewMode.LIST -> GridItems(cb, 250.dp) { ListCell(it, cb) }
                 ViewMode.TILES -> GridItems(cb, 300.dp) { TileCell(it, cb) }
-                ViewMode.MEDIUM_ICONS -> GridItems(cb, 112.dp) { IconCell(it, cb, 72.dp) }
-                ViewMode.LARGE_ICONS -> GridItems(cb, 180.dp) { IconCell(it, cb, 140.dp) }
+                ViewMode.MEDIUM_ICONS, ViewMode.LARGE_ICONS -> {
+                    val sz = vm.s.iconSize
+                    GridItems(cb, (sz + 36f).dp) { IconCell(it, cb, sz.dp) }
+                }
+            }
+        }
+        marquee?.let { r ->
+            val c = MaterialTheme.colorScheme.primary
+            Canvas(Modifier.fillMaxSize()) {
+                drawRect(c.copy(alpha = 0.14f), r.topLeft, r.size)
+                drawRect(c, r.topLeft, r.size, style = Stroke(1.dp.toPx()))
             }
         }
         menu?.let { m ->
@@ -329,8 +425,24 @@ private fun DetailsView(cb: ItemCallbacks) {
         }
     }
 
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // Columnas que caben: el Nombre siempre visible (mín. 160 dp); se ocultan Tipo, Ubicación, Fecha y Tamaño.
+    val cols = remember(maxWidth, vm.searchResults != null, vm.showColDate, vm.showColType, vm.showColSize, vm.colDate, vm.colType, vm.colSize, vm.colLocation, vm.selectionMode) {
+        var loc = vm.searchResults != null
+        var date = vm.showColDate
+        var type = vm.showColType
+        var size = vm.showColSize
+        val avail = maxWidth.value - 48f - (if (vm.selectionMode) 30f else 0f)
+        fun need() = 160f + (if (loc) vm.colLocation else 0f) + (if (date) vm.colDate else 0f) +
+            (if (type) vm.colType else 0f) + (if (size) vm.colSize else 0f)
+        if (need() > avail) type = false
+        if (need() > avail) loc = false
+        if (need() > avail) date = false
+        if (need() > avail) size = false
+        Cols(loc, date, type, size)
+    }
     Column(Modifier.fillMaxSize()) {
-        DetailsHeader(vm)
+        DetailsHeader(vm, cols)
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             vm.groups.forEach { g ->
@@ -341,17 +453,19 @@ private fun DetailsView(cb: ItemCallbacks) {
                 }
                 if (!grouped || g.key !in vm.collapsed) {
                     items(g.items, key = { it.path }, contentType = { "row" }) { item ->
-                        DetailsRow(item, cb, rowH)
+                        DetailsRow(item, cb, rowH, cols)
                     }
                 }
             }
         }
     }
+    }
 }
 
+private data class Cols(val location: Boolean, val date: Boolean, val type: Boolean, val size: Boolean)
+
 @Composable
-private fun DetailsHeader(vm: ExplorerTab) {
-    val inSearch = vm.searchResults != null
+private fun DetailsHeader(vm: ExplorerTab, cols: Cols) {
     Row(
         Modifier.fillMaxWidth().height(32.dp).background(MaterialTheme.colorScheme.surface).padding(start = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -368,10 +482,10 @@ private fun DetailsHeader(vm: ExplorerTab) {
             }
         }
         HeaderCell(vm, SortField.NAME, Modifier.weight(1f), resizable = false)
-        if (inSearch) HeaderCell(vm, SortField.LOCATION, Modifier.width(vm.colLocation.dp))
-        if (vm.showColDate) HeaderCell(vm, SortField.DATE, Modifier.width(vm.colDate.dp))
-        if (vm.showColType) HeaderCell(vm, SortField.TYPE, Modifier.width(vm.colType.dp))
-        if (vm.showColSize) HeaderCell(vm, SortField.SIZE, Modifier.width(vm.colSize.dp), alignEnd = true)
+        if (cols.location) HeaderCell(vm, SortField.LOCATION, Modifier.width(vm.colLocation.dp))
+        if (cols.date) HeaderCell(vm, SortField.DATE, Modifier.width(vm.colDate.dp))
+        if (cols.type) HeaderCell(vm, SortField.TYPE, Modifier.width(vm.colType.dp))
+        if (cols.size) HeaderCell(vm, SortField.SIZE, Modifier.width(vm.colSize.dp), alignEnd = true)
         Spacer(Modifier.width(8.dp))
     }
 }
@@ -422,7 +536,7 @@ private fun HeaderCell(
 }
 
 @Composable
-private fun DetailsRow(item: FileItem, cb: ItemCallbacks, rowH: Dp) {
+private fun DetailsRow(item: FileItem, cb: ItemCallbacks, rowH: Dp, cols: Cols) {
     val vm = cb.vm
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     val cell = TextStyle(fontSize = 13.sp, color = secondary)
@@ -451,21 +565,21 @@ private fun DetailsRow(item: FileItem, cb: ItemCallbacks, rowH: Dp) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (vm.searchResults != null) {
+            if (cols.location) {
                 Text(
                     item.parent, style = cell, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(vm.colLocation.dp).padding(horizontal = 12.dp),
                 )
             }
-            if (vm.showColDate) {
+            if (cols.date) {
                 Text(Fmt.date(item.lastModified), style = cell, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(vm.colDate.dp).padding(horizontal = 14.dp))
             }
-            if (vm.showColType) {
+            if (cols.type) {
                 Text(item.typeName, style = cell, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(vm.colType.dp).padding(horizontal = 14.dp))
             }
-            if (vm.showColSize) {
+            if (cols.size) {
                 Text(if (item.isDir) "" else Fmt.size(item.size), style = cell, maxLines = 1, textAlign = TextAlign.End,
                     modifier = Modifier.width(vm.colSize.dp).padding(start = 14.dp, end = 4.dp))
             }
@@ -619,36 +733,60 @@ private fun IconCell(item: FileItem, cb: ItemCallbacks, size: Dp) {
     }
 }
 
-/** Miniatura real para imágenes y vídeos; icono para el resto. */
+/** Miniatura: fotos y vídeos (Coil), documentos (contenido de PDF/Word/Excel/PowerPoint/texto), APK y audio. */
 @Composable
 fun Thumb(item: FileItem, size: Dp) {
     val showImage = item.category == Category.IMAGE || item.category == Category.VIDEO
+    val ctx = LocalContext.current
+    val px = with(LocalDensity.current) { size.roundToPx() }
+    val docBmp = if (!showImage && Thumbnails.supports(item)) {
+        val v by produceState(Thumbnails.cached(item, px), item.path, item.lastModified, px) {
+            if (value == null) value = Thumbnails.load(ctx, item, px)
+        }
+        v
+    } else null
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-        Icon(
-            iconFor(item.category), null, tint = colorFor(item.category).copy(alpha = if (showImage) 0.35f else 1f),
-            modifier = Modifier.size(size * 0.8f),
-        )
-        if (showImage) {
-            val ctx = LocalContext.current
-            val px = with(LocalDensity.current) { size.roundToPx() }
-            val req = remember(item.path, item.lastModified, px) {
-                ImageRequest.Builder(ctx)
-                    .data(File(item.path))
-                    .size(px)
-                    .memoryCacheKey("${item.path}#${item.lastModified}#$px")
-                    .build()
+        if (docBmp != null) {
+            val img = remember(docBmp) { docBmp.asImageBitmap() }
+            Image(img, item.name, contentScale = ContentScale.Fit, modifier = Modifier.size(size))
+            if (Thumbnails.isPage(item) && size >= 40.dp) {
+                // Insignia del tipo de archivo, como en Windows
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .size((size * 0.3f).coerceIn(14.dp, 30.dp))
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color.White),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(iconFor(item.category), null, tint = colorFor(item.category), modifier = Modifier.fillMaxSize(0.85f))
+                }
             }
-            AsyncImage(
-                model = req,
-                contentDescription = item.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(size).clip(RoundedCornerShape(4.dp)),
+        } else {
+            Icon(
+                iconFor(item.category), null, tint = colorFor(item.category).copy(alpha = if (showImage) 0.35f else 1f),
+                modifier = Modifier.size(size * 0.8f),
             )
-            if (item.category == Category.VIDEO) {
-                Icon(
-                    Icons.Filled.PlayCircle, null, tint = Color.White.copy(alpha = 0.9f),
-                    modifier = Modifier.size((size * 0.3f).coerceAtLeast(14.dp)),
+            if (showImage) {
+                val req = remember(item.path, item.lastModified, px) {
+                    ImageRequest.Builder(ctx)
+                        .data(File(item.path))
+                        .size(px)
+                        .memoryCacheKey("${item.path}#${item.lastModified}#$px")
+                        .build()
+                }
+                AsyncImage(
+                    model = req,
+                    contentDescription = item.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(size).clip(RoundedCornerShape(4.dp)),
                 )
+                if (item.category == Category.VIDEO) {
+                    Icon(
+                        Icons.Filled.PlayCircle, null, tint = Color.White.copy(alpha = 0.9f),
+                        modifier = Modifier.size((size * 0.3f).coerceAtLeast(14.dp)),
+                    )
+                }
             }
         }
     }

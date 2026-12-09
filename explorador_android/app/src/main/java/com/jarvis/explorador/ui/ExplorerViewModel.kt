@@ -131,7 +131,54 @@ class Shared(val app: Application, val scope: CoroutineScope) {
 
     fun setSortDirection(asc: Boolean) { sortAsc = asc; save { putBoolean("sortAsc", asc) }; onViewChanged() }
     fun setGrouping(g: GroupBy) { groupBy = g; save { putString("groupBy", g.name) }; onViewChanged() }
-    fun setView(mode: ViewMode) { viewMode = mode; save { putString("viewMode", mode.name) } }
+    fun setView(mode: ViewMode) {
+        viewMode = mode
+        if (mode == ViewMode.MEDIUM_ICONS && iconSize >= 120f) iconSize = 80f
+        if (mode == ViewMode.LARGE_ICONS && iconSize < 120f) iconSize = 150f
+        save { putString("viewMode", mode.name); putFloat("iconSize", iconSize) }
+    }
+
+    // ---- Tamaño de iconos y zoom con dos dedos / Ctrl + rueda ----
+    var iconSize by mutableFloatStateOf(prefs.getFloat("iconSize", 96f)); private set
+    private var zoomAcc = 1f
+
+    fun changeIconSize(v: Float) {
+        iconSize = v.coerceIn(48f, 320f)
+        viewMode = if (iconSize >= 120f) ViewMode.LARGE_ICONS else ViewMode.MEDIUM_ICONS
+        save { putFloat("iconSize", iconSize); putString("viewMode", viewMode.name) }
+    }
+
+    /** Detalles ↔ Mosaicos ↔ Iconos (tamaño continuo), como Ctrl + rueda en Windows. */
+    fun zoomBy(f: Float) {
+        when (viewMode) {
+            ViewMode.DETAILS, ViewMode.LIST, ViewMode.TILES -> {
+                zoomAcc *= f
+                if (zoomAcc > 1.35f) {
+                    zoomAcc = 1f
+                    if (viewMode == ViewMode.TILES) { iconSize = 64f; viewMode = ViewMode.MEDIUM_ICONS } else viewMode = ViewMode.TILES
+                } else if (zoomAcc < 0.75f) {
+                    zoomAcc = 1f
+                    if (viewMode == ViewMode.TILES) viewMode = ViewMode.DETAILS
+                }
+            }
+            ViewMode.MEDIUM_ICONS, ViewMode.LARGE_ICONS -> {
+                val n = iconSize * f
+                if (n < 48f) {
+                    zoomAcc *= f
+                    if (zoomAcc < 0.8f) { zoomAcc = 1f; viewMode = ViewMode.TILES }
+                } else {
+                    zoomAcc = 1f
+                    iconSize = n.coerceAtMost(320f)
+                    viewMode = if (iconSize >= 120f) ViewMode.LARGE_ICONS else ViewMode.MEDIUM_ICONS
+                }
+            }
+        }
+    }
+
+    fun zoomEnd() {
+        zoomAcc = 1f
+        save { putFloat("iconSize", iconSize); putString("viewMode", viewMode.name) }
+    }
     fun setRowDensity(d: Density) { density = d; save { putString("density", d.name) } }
     fun toggleHidden() {
         showHidden = !showHidden
@@ -559,6 +606,23 @@ class ExplorerTab(val s: Shared) {
     }
 
     fun itemAt(rootPos: Offset): FileItem? = hit(rootPos)?.let { p -> currentItems.firstOrNull { it.path == p } }
+
+    /** Rutas de las filas visibles que tocan un rectángulo (selección con recuadro). */
+    fun pathsIn(rootRect: androidx.compose.ui.geometry.Rect): Set<String> {
+        val out = HashSet<String>()
+        val it = rowCoords.entries.iterator()
+        while (it.hasNext()) {
+            val (path, c) = it.next()
+            if (!c.isAttached) { it.remove(); continue }
+            if (c.boundsInRoot().overlaps(rootRect)) out += path
+        }
+        return out
+    }
+
+    fun setSelectionPaths(paths: Set<String>) {
+        selection = paths
+        if (focused?.path !in paths) focused = paths.firstOrNull()?.let { p -> currentItems.firstOrNull { it.path == p } }
+    }
 
     /** Selección de rango (arrastre con clic derecho). */
     fun selectRange(fromPath: String, toPath: String) {
