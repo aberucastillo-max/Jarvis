@@ -216,6 +216,33 @@ class Shared(val app: Application, val scope: CoroutineScope) {
         save { putBoolean("showColDate", showColDate); putBoolean("showColType", showColType); putBoolean("showColSize", showColSize) }
     }
 
+    // ---- Favoritos (panel derecho): carpetas y archivos ----
+    var favorites by mutableStateOf(prefs.getString("favorites", "")!!.split('\n').filter { it.isNotBlank() }); private set
+    /** Pestaña del panel derecho: 0 = Vista previa, 1 = Favoritos. */
+    var rightTab by mutableIntStateOf(prefs.getInt("rightTab", 0)); private set
+
+    fun showRightTab(i: Int) { rightTab = i; save { putInt("rightTab", i) } }
+
+    private fun saveFavorites() = save { putString("favorites", favorites.joinToString("\n")) }
+
+    fun addFavorites(paths: List<String>) {
+        val nuevos = paths.filter { it !in favorites }
+        if (nuevos.isEmpty()) { message = "Ya está en Favoritos"; return }
+        favorites = favorites + nuevos
+        saveFavorites()
+        message = if (nuevos.size == 1) "Añadido a Favoritos" else "${nuevos.size} elementos añadidos a Favoritos"
+    }
+
+    fun removeFavorite(path: String) { favorites = favorites - path; saveFavorites() }
+
+    fun moveFavorite(path: String, delta: Int) {
+        val i = favorites.indexOf(path)
+        val j = i + delta
+        if (i < 0 || j !in favorites.indices) return
+        favorites = favorites.toMutableList().apply { add(j, removeAt(i)) }
+        saveFavorites()
+    }
+
     fun pin(path: String) {
         if (path in pins) return
         pins = pins + path
@@ -314,6 +341,7 @@ class ExplorerTab(val s: Shared) {
     fun sortBy(f: SortField) = s.sortBy(f)
     fun resizeColumn(f: SortField, d: Float) = s.resizeColumn(f, d)
     fun pin(path: String) = s.pin(path)
+    fun addFavorites(paths: List<String>) = s.addFavorites(paths)
     fun unpin(path: String) = s.unpin(path)
     fun toggleTree(path: String) = s.toggleTree(path)
 
@@ -572,7 +600,7 @@ class ExplorerTab(val s: Shared) {
         if (extend) { selection = selection + next.path; focused = next } else selectOnly(next)
     }
 
-    fun showPreviewFor(item: FileItem) { s.ensurePreview(); focused = item }
+    fun showPreviewFor(item: FileItem) { s.ensurePreview(); s.showRightTab(0); focused = item }
 
     // ================= Abrir / compartir =================
 

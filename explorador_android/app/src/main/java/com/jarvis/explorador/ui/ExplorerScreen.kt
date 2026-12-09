@@ -3,6 +3,7 @@ package com.jarvis.explorador.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Slider
@@ -743,7 +744,12 @@ private fun CommandBar(
             PanesMenu(vm)
             BarDivider()
             SelectMenu(tab, labels)
-            ToolButton(Icons.Filled.VerticalSplit, "Vista previa", false, true, active = previewOn) { togglePreview() }
+            ToolButton(Icons.Filled.VerticalSplit, "Vista previa", false, true, active = previewOn && vm.s.rightTab == 0) {
+                if (previewOn && vm.s.rightTab != 0) vm.s.showRightTab(0) else { vm.s.showRightTab(0); togglePreview() }
+            }
+            ToolButton(Icons.Filled.Star, "Favoritos", false, true, active = previewOn && vm.s.rightTab == 1) {
+                if (previewOn && vm.s.rightTab != 1) vm.s.showRightTab(1) else { vm.s.showRightTab(1); togglePreview() }
+            }
             MoreMenu(vm, dialog)
         }
     }

@@ -76,7 +76,16 @@ import java.io.File
 
 @Composable
 fun PreviewPane(vm: ExplorerTab, modifier: Modifier) {
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
+    Column(modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
+        RightPanelTabs(vm.s)
+        if (vm.s.rightTab == 1) FavoritesView(vm, Modifier.weight(1f).fillMaxWidth())
+        else PreviewBody(vm, Modifier.weight(1f).fillMaxWidth())
+    }
+}
+
+@Composable
+private fun PreviewBody(vm: ExplorerTab, modifier: Modifier) {
+    Box(modifier) {
         val selected = remember(vm.selection, vm.currentItems) { vm.selectedItems() }
         val item = vm.focused
         when {

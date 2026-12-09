@@ -96,6 +96,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
@@ -843,6 +844,7 @@ private fun ItemMenuItems(item: FileItem, vm: ExplorerTab, dialog: (DialogReq) -
     if (files.isNotEmpty()) MenuEntry(Icons.Filled.Share, "Compartir") { close(); vm.share(files) }
     MenuEntry(Icons.Filled.FolderZip, "Comprimir en ZIP") { close(); vm.compress(sel) }
     if (!multi && item.extension == "zip") MenuEntry(Icons.Filled.Unarchive, "Extraer todo") { close(); vm.extract(item) }
+    MenuEntry(Icons.Filled.Star, "Añadir a Favoritos") { close(); vm.addFavorites(sel.map { it.path }) }
     if (!multi && item.isDir) MenuEntry(Icons.Filled.PushPin, "Anclar a Acceso rápido") { close(); vm.pin(item.path) }
     MenuEntry(Icons.Filled.Link, if (multi) "Copiar rutas" else "Copiar ruta") {
         close(); clipboard.setText(AnnotatedString(sel.joinToString("\n") { it.path }))
@@ -867,6 +869,7 @@ private fun BackgroundMenuItems(vm: ExplorerTab, dialog: (DialogReq) -> Unit, cl
         HorizontalDivider()
         MenuEntry(Icons.Filled.Tab, "Abrir carpeta en nueva pestaña") { close(); vm.openInNewTab(dir) }
         MenuEntry(Icons.Filled.VerticalSplit, "Abrir carpeta en el otro panel") { close(); vm.openInOtherPane(dir) }
+        MenuEntry(Icons.Filled.Star, "Añadir carpeta a Favoritos") { close(); vm.addFavorites(listOf(dir.path)) }
         MenuEntry(Icons.Filled.PushPin, "Anclar a Acceso rápido") { close(); vm.pin(dir.path) }
         MenuEntry(Icons.Filled.Link, "Copiar ruta de la carpeta") { close(); clipboard.setText(AnnotatedString(dir.path)) }
     }
