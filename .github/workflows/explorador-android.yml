@@ -47,10 +47,19 @@ jobs:
           echo "== Componentes exportados =="
           grep -B2 -A2 'android:exported="true"' "$M" | grep -o 'android:name="[^"]*"' | sort -u
           if grep -q 'android.permission.INTERNET' "$M"; then
-            echo "::error::El APK pide acceso a Internet; esta app debe funcionar sin red."
+            echo "::warning::El APK tiene acceso a Internet. Revisa SEGURIDAD.md (OAuth+PKCE, tokens cifrados, dominios permitidos)."
+            if ! grep -q 'android:usesCleartextTraffic="false"' "$M" || ! grep -q 'android:networkSecurityConfig' "$M"; then
+              echo "::error::Con Internet es obligatorio bloquear el tráfico sin cifrar (network_security_config + usesCleartextTraffic=false)."
+              exit 1
+            fi
+            echo "OK: Internet solo por HTTPS con certificados del sistema."
+          else
+            echo "OK: el APK no tiene permiso de Internet (no puede abrir puertos ni enviar datos)."
+          fi
+          if grep -rqE 'DexClassLoader|Runtime\.getRuntime\(\)\.exec|ServerSocket\(' app/src/main/java; then
+            echo "::error::Código prohibido por SEGURIDAD.md (carga dinámica de código, exec o servidor local)."
             exit 1
           fi
-          echo "OK: el APK no tiene permiso de Internet (no puede abrir puertos ni enviar datos)."
       - name: Renombrar APK
         run: cp app/build/outputs/apk/release/app-release.apk Explorador.apk
       - uses: actions/upload-artifact@v4
