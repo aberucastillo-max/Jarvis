@@ -22,6 +22,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jarvis.explorador.MainActivity
+import com.jarvis.explorador.data.Category
 import com.jarvis.explorador.data.Density
 import com.jarvis.explorador.data.FileItem
 import com.jarvis.explorador.data.FileOps
@@ -753,9 +754,14 @@ class ExplorerTab(val s: Shared) {
 
     private fun launchView(item: FileItem, chooser: Boolean) {
         try {
+            // Mínimo privilegio: solo los documentos editables reciben permiso de escritura.
+            val editable = item.category in setOf(Category.DOC, Category.SHEET, Category.SLIDES, Category.TEXT, Category.CODE)
             val view = Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uriFor(item.path), FileTypes.mime(item.extension))
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                .addFlags(
+                    if (editable) Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    else Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
             val intent = if (chooser) Intent.createChooser(view, "Abrir «${item.name}» con") else view
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             s.app.startActivity(intent)

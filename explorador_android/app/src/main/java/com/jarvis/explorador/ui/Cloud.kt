@@ -214,11 +214,12 @@ class CloudTab(val s: Shared, val root: CloudRoot) {
 
     fun selected() = items.filter { it.docId in selection }
 
-    private fun copyDocTo(item: CloudItem, dest: File) {
+    private fun copyDocTo(item: CloudItem, dest: File, depth: Int = 0) {
+        if (depth > 32) throw IllegalStateException("Demasiados niveles de carpetas en la nube")
         if (item.isDir) {
             val dir = FileOps.uniqueChild(dest, item.name)
             dir.mkdirs()
-            query(item.docId).first.forEach { copyDocTo(it, dir) }
+            query(item.docId).first.forEach { copyDocTo(it, dir, depth + 1) }
         } else {
             val target = FileOps.uniqueChild(dest, item.name)
             cr.openInputStream(item.uri)?.use { input -> target.outputStream().use { input.copyTo(it) } }
@@ -235,14 +236,16 @@ class CloudTab(val s: Shared, val root: CloudRoot) {
         }
     }
 
-    private fun uploadFile(f: File, parent: Uri) {
+    private fun uploadFile(f: File, parent: Uri, depth: Int = 0) {
+        if (depth > 32) throw IllegalStateException("Demasiados niveles de carpetas")
+        if (java.nio.file.Files.isSymbolicLink(f.toPath())) return // nunca seguir enlaces simbólicos
         if (f.isDirectory) {
-            val d = DocumentsContract.createDocument(cr, parent, Document.MIME_TYPE_DIR, f.name)
+            val d = DocumentsContract.createDocument(cr, parent, Document.MIME_TYPE_DIR, FileOps.safeName(f.name))
                 ?: throw IllegalStateException("No se pudo crear la carpeta «${f.name}» en la nube")
-            f.listFiles()?.forEach { uploadFile(it, d) }
+            f.listFiles()?.forEach { uploadFile(it, d, depth + 1) }
         } else {
             val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "application/octet-stream"
-            val doc = DocumentsContract.createDocument(cr, parent, mime, f.name)
+            val doc = DocumentsContract.createDocument(cr, parent, mime, FileOps.safeName(f.name))
                 ?: throw IllegalStateException("No se pudo crear «${f.name}» en la nube")
             cr.openOutputStream(doc, "w")?.use { out -> f.inputStream().use { it.copyTo(out) } }
                 ?: throw IllegalStateException("No se pudo escribir «${f.name}»")
@@ -263,7 +266,7 @@ class CloudTab(val s: Shared, val root: CloudRoot) {
 
     fun newFolder(name: String) {
         s.runOp("Creando carpeta…") {
-            DocumentsContract.createDocument(cr, dirUri(), Document.MIME_TYPE_DIR, name.trim())
+            DocumentsContract.createDocument(cr, dirUri(), Document.MIME_TYPE_DIR, FileOps.safeName(name))
                 ?: throw IllegalStateException("La nube no permitió crear la carpeta")
             withContext(Dispatchers.Main) { load() }
             "Carpeta «${name.trim()}» creada"
@@ -272,7 +275,7 @@ class CloudTab(val s: Shared, val root: CloudRoot) {
 
     fun rename(item: CloudItem, name: String) {
         s.runOp("Cambiando nombre…") {
-            DocumentsContract.renameDocument(cr, item.uri, name.trim())
+            DocumentsContract.renameDocument(cr, item.uri, FileOps.safeName(name))
                 ?: throw IllegalStateException("La nube no permitió cambiar el nombre")
             withContext(Dispatchers.Main) { load() }
             "Nombre cambiado a «${name.trim()}»"

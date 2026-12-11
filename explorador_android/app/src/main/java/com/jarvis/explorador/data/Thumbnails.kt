@@ -55,7 +55,8 @@ object Thumbnails {
         val k = key(item, px)
         mem.get(k)?.let { return@withContext it }
         val dir = File(ctx.cacheDir, "miniaturas").apply { mkdirs() }
-        val disk = File(dir, Integer.toHexString(k.hashCode()) + "_" + k.length + ".png")
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(k.toByteArray())
+        val disk = File(dir, digest.joinToString("") { "%02x".format(it) } + ".png")
         val fromDisk = if (disk.exists()) runCatching { BitmapFactory.decodeFile(disk.path) }.getOrNull() else null
         val bmp = fromDisk ?: runCatching { generate(ctx, item, px) }.getOrNull()?.also { b ->
             runCatching { disk.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
@@ -66,6 +67,14 @@ object Thumbnails {
     private fun generate(ctx: Context, item: FileItem, px: Int): Bitmap? {
         val f = item.file
         val ext = item.extension
+        // Límites: no analizar automáticamente archivos enormes (evita bloqueos/agotar memoria).
+        val limit = when (item.category) {
+            Category.PDF -> 100L * 1024 * 1024
+            Category.APK -> 500L * 1024 * 1024
+            Category.AUDIO -> 300L * 1024 * 1024
+            else -> 60L * 1024 * 1024
+        }
+        if (item.size > limit) return null
         return when {
             item.category == Category.PDF -> Meta.renderPdf(f, 0, px).first.let { framed(it) }
             ext in ooxmlDoc -> zipImage(f, "docProps/thumbnail.jpeg", "docProps/thumbnail.png")?.let { framed(it) } ?: docxPage(f, px)
@@ -85,7 +94,14 @@ object Thumbnails {
         ZipFile(f).use { z ->
             for (n in names) {
                 val e = z.getEntry(n) ?: continue
-                z.getInputStream(e).use { s -> BitmapFactory.decodeStream(s)?.let { return it } }
+                if (e.size > 8L * 1024 * 1024) continue
+                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                z.getInputStream(e).use { s -> BitmapFactory.decodeStream(s, null, o) }
+                if (o.outWidth <= 0 || o.outHeight <= 0 || o.outWidth.toLong() * o.outHeight > 40_000_000L) continue
+                var sample = 1
+                while (o.outWidth / sample > 1600 || o.outHeight / sample > 1600) sample *= 2
+                val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+                z.getInputStream(e).use { s -> BitmapFactory.decodeStream(s, null, opts)?.let { return it } }
             }
             null
         }
@@ -94,6 +110,7 @@ object Thumbnails {
     private fun <T> zipXml(f: File, name: String, block: (XmlPullParser) -> T): T? = runCatching {
         ZipFile(f).use { z ->
             val e = z.getEntry(name) ?: return null
+            if (e.size > 30L * 1024 * 1024) return null // XML demasiado grande para una miniatura
             z.getInputStream(e).use { s -> block(parser(s)) }
         }
     }.getOrNull()

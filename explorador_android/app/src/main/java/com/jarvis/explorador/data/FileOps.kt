@@ -172,10 +172,28 @@ object FileOps {
         }
     }
 
-    /** «nombre.ext» libre en [dir]: «nombre (2).ext», «nombre (3).ext»… */
+    /**
+     * Limpia un nombre recibido de otra app o de la nube: sin rutas ("../", "/"), sin caracteres
+     * de control ni reservados, con longitud limitada. Evita escribir fuera de la carpeta destino.
+     */
+    fun safeName(raw: String?): String {
+        var n = (raw ?: "").substringAfterLast('/').substringAfterLast('\\')
+        n = n.filter { it >= ' ' && it != '\u007f' && it !in "\\/:*?\"<>|" }.trim().trimEnd('.')
+        if (n.isEmpty() || n == "." || n == "..") n = "archivo"
+        if (n.length > 180) {
+            val ext = n.substringAfterLast('.', "").take(10)
+            n = n.take(160) + if (ext.isNotEmpty()) ".$ext" else ""
+        }
+        return n
+    }
+
+    /** «nombre.ext» libre en [dir]: «nombre (2).ext», «nombre (3).ext»… (nombre siempre saneado). */
     fun uniqueChild(dir: File, name: String): File {
-        val dot = name.lastIndexOf('.')
-        return if (dot > 0) uniqueFile(dir, name.substring(0, dot), name.substring(dot)) else uniqueFile(dir, name, "")
+        val clean = safeName(name)
+        val dot = clean.lastIndexOf('.')
+        val f = if (dot > 0) uniqueFile(dir, clean.substring(0, dot), clean.substring(dot)) else uniqueFile(dir, clean, "")
+        if (f.canonicalFile.parentFile?.path != dir.canonicalPath) throw IOException("Nombre de archivo no válido: $name")
+        return f
     }
 
     private fun uniqueFile(dir: File, base: String, ext: String): File {

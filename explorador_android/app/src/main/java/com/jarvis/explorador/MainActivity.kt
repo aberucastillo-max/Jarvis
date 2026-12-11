@@ -69,6 +69,8 @@ class MainActivity : ComponentActivity() {
         vm.s.requestCloudFolder = { runCatching { pickCloudFolder.launch(null) } }
         vm.s.requestCloudFiles = { runCatching { pickCloudFiles.launch(arrayOf("*/*")) } }
         enableEdgeToEdge()
+        // No aceptar toques cuando otra app dibuja encima (evita engaños para pulsar «Eliminar», etc.)
+        window.decorView.filterTouchesWhenObscured = true
         granted.value = hasPermission()
         val startPath = intent?.getStringExtra(EXTRA_PATH)
         setContent {

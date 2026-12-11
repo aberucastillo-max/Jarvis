@@ -1,0 +1,11 @@
+# Avisos y actualizaciones de seguridad de dependencias y acciones de CI
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: "/explorador_android"
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
