@@ -79,8 +79,7 @@ jobs:
           umask 077
           printf '%s' "$SIGNING_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/firma.p12"
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          "$BT/zipalign" -c -P 16 4 app-release-unsigned.apk || "$BT/zipalign" -f -P 16 4 app-release-unsigned.apk alineado.apk
-          IN=app-release-unsigned.apk; [ -f alineado.apk ] && IN=alineado.apk
+          IN=app-release-unsigned.apk   # Gradle ya lo entrega alineado
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/firma.p12" --ks-type PKCS12 --ks-key-alias explorador \
             --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD --out Explorador.apk "$IN"
           "$BT/apksigner" verify --print-certs Explorador.apk | grep -E "Signer #1 certificate (DN|SHA-256)"
