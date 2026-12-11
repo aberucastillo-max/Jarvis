@@ -46,7 +46,8 @@ object NaturalOrder : Comparator<String> {
 }
 
 object Sorting {
-    fun comparator(field: SortField, asc: Boolean): Comparator<FileItem> {
+    /** [foldersLast]: primero los archivos y al final las carpetas. */
+    fun comparator(field: SortField, asc: Boolean, foldersLast: Boolean = true): Comparator<FileItem> {
         val base: Comparator<FileItem> = when (field) {
             SortField.NAME -> compareBy(NaturalOrder) { it.name }
             SortField.DATE -> compareBy { it.lastModified }
@@ -54,20 +55,20 @@ object Sorting {
             SortField.SIZE -> compareBy { it.size }
             SortField.LOCATION -> compareBy(NaturalOrder) { it.parent }
         }
-        val dirsFirst = compareBy<FileItem> { !it.isDir }
-        return dirsFirst.then(if (asc) base else base.reversed()).thenBy(NaturalOrder) { it.name }
+        val folders = compareBy<FileItem> { if (foldersLast) it.isDir else !it.isDir }
+        return folders.then(if (asc) base else base.reversed()).thenBy(NaturalOrder) { it.name }
     }
 }
 
 private data class GroupKey(val order: Int, val label: String)
 
 object Grouping {
-    fun build(sorted: List<FileItem>, by: GroupBy, sortField: SortField, asc: Boolean): List<ItemGroup> {
+    fun build(sorted: List<FileItem>, by: GroupBy, sortField: SortField, asc: Boolean, foldersLast: Boolean = true): List<ItemGroup> {
         if (by == GroupBy.NONE) return listOf(ItemGroup("all", "", sorted))
         val today = LocalDate.now()
         val zone = ZoneId.systemDefault()
         val map = LinkedHashMap<GroupKey, MutableList<FileItem>>()
-        for (item in sorted) map.getOrPut(key(item, by, today, zone)) { mutableListOf() }.add(item)
+        for (item in sorted) map.getOrPut(key(item, by, today, zone, foldersLast)) { mutableListOf() }.add(item)
         var keys = map.keys.sortedWith(compareBy<GroupKey> { it.order }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.label })
         val reverse = when (by) {
             GroupBy.DATE -> sortField == SortField.DATE && asc
@@ -80,7 +81,7 @@ object Grouping {
         return keys.map { ItemGroup("${it.order}|${it.label}", it.label, map.getValue(it)) }
     }
 
-    private fun key(item: FileItem, by: GroupBy, today: LocalDate, zone: ZoneId): GroupKey = when (by) {
+    private fun key(item: FileItem, by: GroupBy, today: LocalDate, zone: ZoneId, foldersLast: Boolean): GroupKey = when (by) {
         GroupBy.NAME -> {
             val c = Normalizer.normalize(item.name.take(1), Normalizer.Form.NFD).firstOrNull()?.uppercaseChar()
             when {
@@ -92,11 +93,11 @@ object Grouping {
                 else -> GroupKey(4, "Otros")
             }
         }
-        GroupBy.TYPE -> GroupKey(if (item.isDir) 0 else 1, item.typeName)
+        GroupBy.TYPE -> GroupKey(if (item.isDir) (if (foldersLast) 2 else 0) else 1, item.typeName)
         GroupBy.SIZE -> {
             val s = item.size
             when {
-                item.isDir -> GroupKey(-1, "Carpetas")
+                item.isDir -> GroupKey(if (foldersLast) 99 else -1, "Carpetas")
                 s == 0L -> GroupKey(0, "Vacío")
                 s < 16L * 1024 -> GroupKey(1, "Diminuto (0 - 16 KB)")
                 s < 1024L * 1024 -> GroupKey(2, "Pequeño (16 KB - 1 MB)")

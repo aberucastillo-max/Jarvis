@@ -97,6 +97,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
@@ -165,8 +166,15 @@ fun ContentArea(vm: ExplorerTab, dialog: (DialogReq) -> Unit, onInteract: () -> 
     val cb = remember(vm) {
         ItemCallbacks(vm, dialog, onInteract) { item ->
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            vm.onLongPress(item)
-            menu = MenuReq(item, lastDown)
+            if (!vm.selectionMode) {
+                // Mantener pulsado: selecciona y muestra las casillas para seguir marcando.
+                vm.setSelectionModeOn(true)
+                vm.selectOnly(item)
+            } else {
+                // Ya en modo selección: menú con las acciones para todo lo seleccionado.
+                vm.onLongPress(item)
+                menu = MenuReq(item, lastDown)
+            }
         }
     }
 
@@ -844,6 +852,9 @@ private fun ItemMenuItems(item: FileItem, vm: ExplorerTab, dialog: (DialogReq) -
     if (files.isNotEmpty()) MenuEntry(Icons.Filled.Share, "Compartir") { close(); vm.share(files) }
     MenuEntry(Icons.Filled.FolderZip, "Comprimir en ZIP") { close(); vm.compress(sel) }
     if (!multi && item.extension == "zip") MenuEntry(Icons.Filled.Unarchive, "Extraer todo") { close(); vm.extract(item) }
+    if (vm.s.favorites.isNotEmpty()) {
+        MenuEntry(Icons.Filled.Bookmark, "Copiar o mover a un favorito…") { close(); dialog(DialogReq.ToFavorite(sel)) }
+    }
     MenuEntry(Icons.Filled.Star, "Añadir a Favoritos") { close(); vm.addFavorites(sel.map { it.path }) }
     if (!multi && item.isDir) MenuEntry(Icons.Filled.PushPin, "Anclar a Acceso rápido") { close(); vm.pin(item.path) }
     MenuEntry(Icons.Filled.Link, if (multi) "Copiar rutas" else "Copiar ruta") {

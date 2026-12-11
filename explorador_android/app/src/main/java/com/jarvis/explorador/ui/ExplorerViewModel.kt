@@ -129,6 +129,10 @@ class Shared(val app: Application, val scope: CoroutineScope) {
         if (sortField == SortField.LOCATION) sortField = SortField.NAME
     }
 
+    /** Primero archivos y al final carpetas (por defecto), o al revés. */
+    var foldersLast by mutableStateOf(prefs.getBoolean("foldersLast", true)); private set
+    fun toggleFoldersLast() { foldersLast = !foldersLast; save { putBoolean("foldersLast", foldersLast) }; onViewChanged() }
+
     fun setSortDirection(asc: Boolean) { sortAsc = asc; save { putBoolean("sortAsc", asc) }; onViewChanged() }
     fun setGrouping(g: GroupBy) { groupBy = g; save { putString("groupBy", g.name) }; onViewChanged() }
     fun setView(mode: ViewMode) {
@@ -214,6 +218,31 @@ class Shared(val app: Application, val scope: CoroutineScope) {
             else -> Unit
         }
         save { putBoolean("showColDate", showColDate); putBoolean("showColType", showColType); putBoolean("showColSize", showColSize) }
+    }
+
+    // ---- Nube (Google Drive, OneDrive…) vía selector de Android: sin permiso de Internet ----
+    var clouds by mutableStateOf(
+        prefs.getString("clouds", "")!!.split('\n').filter { it.contains('|') }
+            .map { CloudRoot(it.substringBefore('|'), it.substringAfter('|')) }
+    ); private set
+    var requestCloudFolder: () -> Unit = {}
+    var requestCloudFiles: () -> Unit = {}
+    var openCloud: (CloudRoot) -> Unit = {}
+
+    private fun saveClouds() = save { putString("clouds", clouds.joinToString("\n") { "${it.label.replace("|", " ")}|${it.uri}" }) }
+
+    fun addCloud(r: CloudRoot) {
+        if (clouds.none { it.uri == r.uri }) { clouds = clouds + r; saveClouds() }
+    }
+
+    fun removeCloud(r: CloudRoot) {
+        clouds = clouds.filter { it.uri != r.uri }
+        saveClouds()
+        runCatching {
+            app.contentResolver.releasePersistableUriPermission(
+                Uri.parse(r.uri), Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        }
     }
 
     // ---- Favoritos (panel derecho): carpetas y archivos ----
@@ -342,6 +371,7 @@ class ExplorerTab(val s: Shared) {
     fun resizeColumn(f: SortField, d: Float) = s.resizeColumn(f, d)
     fun pin(path: String) = s.pin(path)
     fun addFavorites(paths: List<String>) = s.addFavorites(paths)
+    val clouds get() = s.clouds
     fun unpin(path: String) = s.unpin(path)
     fun toggleTree(path: String) = s.toggleTree(path)
 
@@ -494,8 +524,8 @@ class ExplorerTab(val s: Shared) {
         val q = filter.trim()
         val filtered = if (q.isEmpty() || searchResults != null) source
         else source.filter { it.name.contains(q, ignoreCase = true) }
-        val sorted = filtered.sortedWith(Sorting.comparator(sortField, sortAsc))
-        val g = Grouping.build(sorted, groupBy, sortField, sortAsc)
+        val sorted = filtered.sortedWith(Sorting.comparator(sortField, sortAsc, s.foldersLast))
+        val g = Grouping.build(sorted, groupBy, sortField, sortAsc, s.foldersLast)
         currentItems = sorted
         groups = g
         visibleItems = if (groupBy == GroupBy.NONE) sorted else g.filter { it.key !in collapsed }.flatMap { it.items }
@@ -846,6 +876,11 @@ class Pane(first: ExplorerTab) {
     var active by mutableIntStateOf(0)
     val tab: ExplorerTab get() = tabs[active.coerceIn(0, tabs.lastIndex)]
 
+    /** Pestañas de nube (Drive, OneDrive…). */
+    val clouds = mutableStateListOf<CloudTab>()
+    var activeCloud by mutableStateOf<Int?>(null)
+    val cloud: CloudTab? get() = activeCloud?.let { clouds.getOrNull(it) }
+
     /** Documentos abiertos en el editor integrado (pestañas a la derecha de las carpetas). */
     val docs = mutableStateListOf<EditorDoc>()
     var activeDoc by mutableStateOf<Int?>(null)
@@ -881,6 +916,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         s.openInOtherPane = { dir, sel -> openInOtherPane(dir, sel) }
         s.otherPaneDir = { otherPane?.tab?.currentDir }
         s.openInEditor = { f -> openEditor(pane, f) }
+        s.openCloud = { r -> openCloud(pane, r) }
         s.isDual = { isDual }
         s.transferToOther = { files, move ->
             otherPane?.tab?.currentDir?.let { dest -> tab.transfer(files, dest, move) }
@@ -978,6 +1014,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         target.tabs.add(target.active + 1, t)
         target.active += 1
         target.activeDoc = null
+        target.activeCloud = null
         t.navigate(d, record = false, select = select)
         saveSession()
     }
@@ -985,6 +1022,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     fun selectTab(target: Pane, i: Int) {
         target.active = i.coerceIn(0, target.tabs.lastIndex)
         target.activeDoc = null
+        target.activeCloud = null
         saveSession()
     }
 
@@ -994,7 +1032,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openEditor(target: Pane, f: File) {
         val existing = target.docs.indexOfFirst { it.file.path == f.path }
-        if (existing >= 0) { target.activeDoc = existing; return }
+        if (existing >= 0) { target.activeDoc = existing; target.activeCloud = null; return }
         viewModelScope.launch {
             val text = withContext(Dispatchers.IO) {
                 runCatching {
@@ -1005,11 +1043,54 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
             text.onSuccess {
                 target.docs.add(EditorDoc(f, it))
                 target.activeDoc = target.docs.lastIndex
+                target.activeCloud = null
             }.onFailure { s.message = it.message ?: "No se pudo abrir «${f.name}»" }
         }
     }
 
-    fun selectDoc(target: Pane, i: Int) { target.activeDoc = i }
+    fun selectDoc(target: Pane, i: Int) { target.activeDoc = i; target.activeCloud = null }
+
+    // ---- Nube ----
+
+    fun openCloud(target: Pane, r: CloudRoot) {
+        val existing = target.clouds.indexOfFirst { it.root.uri == r.uri }
+        if (existing >= 0) selectCloud(target, existing)
+        else {
+            target.clouds.add(CloudTab(s, r))
+            selectCloud(target, target.clouds.lastIndex)
+        }
+    }
+
+    fun selectCloud(target: Pane, i: Int) { target.activeCloud = i; target.activeDoc = null }
+
+    fun closeCloud(target: Pane, i: Int) {
+        if (i !in target.clouds.indices) return
+        target.clouds.removeAt(i)
+        val a = target.activeCloud
+        target.activeCloud = when {
+            a == null || target.clouds.isEmpty() || a == i -> null
+            a > i -> a - 1
+            else -> a
+        }
+    }
+
+    /** Resultado del selector de carpetas de Android (Drive, OneDrive, Dropbox…). */
+    fun addCloudRoot(uri: Uri) {
+        val cr = getApplication<Application>().contentResolver
+        val rw = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        runCatching { cr.takePersistableUriPermission(uri, rw) }
+            .onFailure { runCatching { cr.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+        val name = runCatching {
+            val doc = android.provider.DocumentsContract.buildDocumentUriUsingTree(uri, android.provider.DocumentsContract.getTreeDocumentId(uri))
+            cr.query(doc, arrayOf(android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull()
+        val provider = cloudProviderName(uri.authority)
+        val r = CloudRoot(if (name.isNullOrBlank() || name == provider) provider else "$provider · $name", uri.toString())
+        s.addCloud(r)
+        openCloud(pane, r)
+    }
 
     fun closeDoc(target: Pane, i: Int) {
         if (i !in target.docs.indices) return

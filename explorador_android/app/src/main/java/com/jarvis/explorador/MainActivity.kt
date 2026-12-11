@@ -53,8 +53,21 @@ class MainActivity : ComponentActivity() {
             granted.value = hasPermission()
         }
 
+    /** Selector de carpetas de Android: Google Drive, OneDrive, Dropbox… (usa sus apps y cuentas). */
+    private val pickCloudFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        uri?.let { vm.addCloudRoot(it) }
+    }
+
+    /** Copiar archivos sueltos desde la nube a la carpeta actual (Drive no siempre permite elegir carpetas). */
+    private val pickCloudFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        val dir = if (vm.started) vm.tab.currentDir else null
+        if (uris.isNotEmpty() && dir != null) vm.tab.importUris(uris, dir)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        vm.s.requestCloudFolder = { runCatching { pickCloudFolder.launch(null) } }
+        vm.s.requestCloudFiles = { runCatching { pickCloudFiles.launch(arrayOf("*/*")) } }
         enableEdgeToEdge()
         granted.value = hasPermission()
         val startPath = intent?.getStringExtra(EXTRA_PATH)

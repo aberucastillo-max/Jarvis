@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExpandMore
@@ -57,6 +58,8 @@ private sealed interface NavRow {
     data class Header(val title: String) : NavRow
     data class Quick(val label: String, val path: String, val icon: ImageVector, val tint: Color, val pinned: Boolean) : NavRow
     data class Tree(val path: String, val label: String, val depth: Int, val isRoot: Boolean, val removable: Boolean) : NavRow
+    data class Cloud(val root: CloudRoot) : NavRow
+    data object CloudAdd : NavRow
 }
 
 @Composable
@@ -76,6 +79,9 @@ fun NavPane(vm: ExplorerTab, modifier: Modifier, onPicked: () -> Unit = {}) {
             add(NavRow.Quick(q.label, q.path, icon, tint, pinned = false))
         }
         vm.pins.forEach { p -> add(NavRow.Quick(displayName(p), p, Icons.Filled.Star, FolderColor, pinned = true)) }
+        add(NavRow.Header("Nube"))
+        vm.clouds.forEach { add(NavRow.Cloud(it)) }
+        add(NavRow.CloudAdd)
         add(NavRow.Header("Este dispositivo"))
         vm.roots.forEach { r ->
             fun walk(path: String, depth: Int) {
@@ -94,6 +100,8 @@ fun NavPane(vm: ExplorerTab, modifier: Modifier, onPicked: () -> Unit = {}) {
                 is NavRow.Header -> "h:" + it.title
                 is NavRow.Quick -> (if (it.pinned) "p:" else "q:") + it.path
                 is NavRow.Tree -> "t:" + it.path
+                is NavRow.Cloud -> "c:" + it.root.uri
+                NavRow.CloudAdd -> "cloud-add"
             }
         }) { row ->
             when (row) {
@@ -106,6 +114,8 @@ fun NavPane(vm: ExplorerTab, modifier: Modifier, onPicked: () -> Unit = {}) {
                 )
                 is NavRow.Quick -> QuickRow(vm, row, onPicked)
                 is NavRow.Tree -> TreeRow(vm, row, onPicked)
+                is NavRow.Cloud -> CloudRow(vm, row.root, onPicked)
+                NavRow.CloudAdd -> CloudAddRow(vm)
             }
         }
     }
@@ -213,5 +223,53 @@ private fun TreeRow(vm: ExplorerTab, row: NavRow.Tree, onPicked: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CloudRow(vm: ExplorerTab, root: CloudRoot, onPicked: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    val name = cloudProviderName(android.net.Uri.parse(root.uri).authority)
+    Box {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(34.dp)
+                .padding(horizontal = 4.dp)
+                .clip(RoundedCornerShape(5.dp))
+                .combinedClickable(onClick = { vm.s.openCloud(root); onPicked() }, onLongClick = { menu = true })
+                .padding(start = 26.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Filled.Cloud, null,
+                tint = when (name) { "Google Drive" -> Color(0xFF1E8E3E); "OneDrive" -> Color(0xFF0364B8); else -> MaterialTheme.colorScheme.primary },
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(root.label, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        DropdownMenu(menu, { menu = false }) {
+            DropdownMenuItem(text = { Text("Abrir") }, onClick = { menu = false; vm.s.openCloud(root); onPicked() })
+            DropdownMenuItem(text = { Text("Quitar de la lista (revoca el acceso)") }, onClick = { menu = false; vm.s.removeCloud(root) })
+        }
+    }
+}
+
+@Composable
+private fun CloudAddRow(vm: ExplorerTab) {
+    Column(Modifier.fillMaxWidth().padding(start = 30.dp, end = 8.dp, bottom = 4.dp)) {
+        Text(
+            "+ Añadir carpeta de Drive / OneDrive…",
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clip(RoundedCornerShape(5.dp)).clickable { vm.s.requestCloudFolder() }.padding(vertical = 6.dp),
+        )
+        Text(
+            "+ Copiar archivos desde la nube aquí…",
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clip(RoundedCornerShape(5.dp)).clickable { vm.s.requestCloudFiles() }.padding(vertical = 6.dp),
+        )
     }
 }

@@ -20,8 +20,24 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Preparar clave de firma (secretos de GitHub)
+        env:
+          SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$SIGNING_KEYSTORE_B64" ]; then
+            printf '%s' "$SIGNING_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/firma.p12"
+            echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/firma.p12" >> "$GITHUB_ENV"
+            echo "Clave de firma cargada desde los secretos."
+          else
+            echo "::warning::Falta el secreto SIGNING_KEYSTORE_B64: el APK se firma con una clave temporal y no se podrá instalar encima de versiones anteriores."
+          fi
       - name: Compilar APK
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
+      - name: Borrar la clave del equipo de compilación
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firma.p12"
       - name: Auditoría de seguridad del APK (permisos y componentes expuestos)
         run: |
           M=$(find app/build/intermediates -path "*release*" -name AndroidManifest.xml | grep -i merged | head -1)

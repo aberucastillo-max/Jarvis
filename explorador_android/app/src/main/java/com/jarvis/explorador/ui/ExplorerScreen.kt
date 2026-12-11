@@ -3,6 +3,8 @@ package com.jarvis.explorador.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
@@ -166,6 +168,7 @@ sealed interface DialogReq {
     data class Delete(val items: List<FileItem>) : DialogReq
     data class PickFolder(val items: List<FileItem>, val move: Boolean) : DialogReq
     data class CloseDoc(val pane: Pane, val index: Int) : DialogReq
+    data class ToFavorite(val items: List<FileItem>) : DialogReq
 }
 
 /** Cierra una pestaña de documento pidiendo confirmación si hay cambios. */
@@ -403,7 +406,10 @@ private fun PaneView(
                 .background(if (highlight) MaterialTheme.colorScheme.primary else Color.Transparent)
         )
         TabStrip(vm, pane, dialog)
-        if (doc != null) {
+        val cloud = pane.cloud
+        if (cloud != null) {
+            key(cloud.id) { CloudView(cloud, tab.currentDir, Modifier.weight(1f).fillMaxWidth()) }
+        } else if (doc != null) {
             key(doc.id) { EditorView(doc, vm.s, onSave = { vm.saveDoc(doc) }, Modifier.weight(1f).fillMaxWidth()) }
         } else {
             key(tab.id) {
@@ -422,6 +428,7 @@ private fun handleDrop(pane: Pane, event: DragAndDropEvent, activity: Activity?)
     val ev = event.toAndroidDragEvent()
     val tab = pane.tab
     val base = tab.currentDir ?: return false
+    if (pane.cloud != null) return false
     val dest = if (pane.doc == null) tab.itemAt(Offset(ev.x, ev.y))?.takeIf { it.isDir }?.file ?: base else base
     val local = ev.localState as? DragPayload
     if (local != null) {
@@ -496,6 +503,38 @@ private fun TabStrip(vm: ExplorerViewModel, pane: Pane, dialog: (DialogReq) -> U
                             HorizontalDivider()
                             DropdownMenuItem(text = { Text("Cerrar otras pestañas") }, onClick = { menu = false; vm.closeOtherTabs(pane, i) })
                             DropdownMenuItem(text = { Text("Cerrar pestaña") }, onClick = { menu = false; vm.closeTab(pane, i) })
+                        }
+                    }
+                }
+            }
+        }
+        if (pane.clouds.isNotEmpty()) {
+            Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.Bottom) {
+                pane.clouds.forEachIndexed { i, c ->
+                    val selected = pane.activeCloud == i
+                    Row(
+                        Modifier
+                            .padding(start = 2.dp)
+                            .height(30.dp)
+                            .widthIn(max = 220.dp)
+                            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                            .background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
+                            .clickable { vm.selectCloud(pane, i) }
+                            .padding(start = 10.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.Cloud, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            c.title, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Box(
+                            Modifier.size(26.dp).clip(RoundedCornerShape(6.dp)).clickable { vm.closeCloud(pane, i) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Filled.Close, "Cerrar pestaña de nube", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -706,6 +745,16 @@ private fun CommandBar(
     previewOn: Boolean,
 ) {
     vm.pane.doc?.let { d -> EditorCommandBar(vm, d, dialog, toggleNav, navOn); return }
+    vm.pane.cloud?.let { c ->
+        Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            ToolButton(Icons.Filled.Menu, "Panel de navegación", false, active = navOn) { toggleNav() }
+            BarDivider()
+            Icon(Icons.Filled.Cloud, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("${c.root.label} — copia con «Descargar», sube arrastrando o con «Subir lo copiado»", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        return
+    }
     val tab = vm.tab
     val sel = tab.selection
     val hasSel = sel.isNotEmpty()
@@ -721,6 +770,11 @@ private fun CommandBar(
         ) {
             ToolButton(Icons.Filled.Menu, "Panel de navegación", false, active = navOn) { toggleNav() }
             BarDivider()
+            if (tab.selectionMode) {
+                ToolButton(Icons.Filled.Close, "Listo · ${sel.size} seleccionado(s)", true, active = true) { tab.setSelectionModeOn(false) }
+                ToolButton(Icons.Filled.SelectAll, "Todo", true) { tab.selectAll() }
+                BarDivider()
+            }
             ToolButton(Icons.Filled.CreateNewFolder, "Nueva carpeta", labels) { dialog(DialogReq.NewFolder) }
             BarDivider()
             ToolButton(Icons.Filled.ContentCut, "Cortar", labels, hasSel) { tab.copySelection(true) }
@@ -730,6 +784,7 @@ private fun CommandBar(
                 tab.selectedItems().firstOrNull()?.let { dialog(DialogReq.Rename(it)) }
             }
             ToolButton(Icons.Filled.DriveFileMove, "Mover a…", labels, hasSel) { dialog(DialogReq.PickFolder(tab.selectedItems(), true)) }
+            ToolButton(Icons.Filled.Bookmark, "A favorito", labels, hasSel) { dialog(DialogReq.ToFavorite(tab.selectedItems())) }
             ToolButton(Icons.Filled.Share, "Compartir", labels, hasSel) { tab.share(tab.selectedItems()) }
             ToolButton(Icons.Filled.Delete, "Eliminar", labels, hasSel) { dialog(DialogReq.Delete(tab.selectedItems())) }
             if (vm.isDual) {
@@ -858,6 +913,8 @@ private fun SortMenu(vm: ExplorerViewModel) {
             SortField.entries
                 .filter { it != SortField.LOCATION || vm.tab.searchResults != null }
                 .forEach { f -> CheckItem(f.label, s.sortField == f) { s.sortBy(f); open = false } }
+            HorizontalDivider()
+            CheckItem("Carpetas al final (primero archivos)", s.foldersLast) { s.toggleFoldersLast(); open = false }
             HorizontalDivider()
             CheckItem("Ascendente", s.sortAsc) { s.setSortDirection(true); open = false }
             CheckItem("Descendente", !s.sortAsc) { s.setSortDirection(false); open = false }
@@ -1161,6 +1218,37 @@ private fun Dialogs(d: DialogReq, vm: ExplorerViewModel, dismiss: () -> Unit) {
                 },
             )
         }
+        is DialogReq.ToFavorite -> {
+            val dirs = vm.s.favorites.map { File(it) }.filter { it.isDirectory }
+            AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text("Copiar o mover ${d.items.size} elemento(s) a un favorito") },
+                text = {
+                    if (dirs.isEmpty()) {
+                        Text("Aún no tienes carpetas en Favoritos. Añádelas con «Añadir a Favoritos» o arrastrándolas al panel ★.")
+                    } else {
+                        LazyColumn(Modifier.heightIn(max = 380.dp).width(520.dp)) {
+                            items(dirs, key = { it.path }) { dir ->
+                                Row(
+                                    Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(Icons.Filled.Folder, null, tint = FolderColor, modifier = Modifier.size(22.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(dir.name.ifEmpty { dir.path }, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(dir.parent ?: "", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    TextButton(onClick = { tab.transfer(d.items.map { it.file }, dir, false); dismiss() }) { Text("Copiar") }
+                                    TextButton(onClick = { tab.transfer(d.items.map { it.file }, dir, true); dismiss() }) { Text("Mover") }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = dismiss) { Text("Cerrar") } },
+            )
+        }
         is DialogReq.PickFolder -> {
             if (d.items.isEmpty()) { dismiss(); return }
             FolderPicker(
@@ -1204,6 +1292,9 @@ private fun FolderPicker(
                     s.roots.forEach { r -> TextButton(onClick = { dir = File(r.path) }) { Text(r.label) } }
                     vm.otherPane?.tab?.currentDir?.let { o -> TextButton(onClick = { dir = o }) { Text("Otro panel") } }
                     s.pins.forEach { p -> TextButton(onClick = { dir = File(p) }) { Text(displayName(p)) } }
+                    s.favorites.filter { File(it).isDirectory }.forEach { p ->
+                        TextButton(onClick = { dir = File(p) }) { Text("★ " + displayName(p)) }
+                    }
                 }
                 HorizontalDivider()
                 LazyColumn(Modifier.heightIn(max = 340.dp)) {

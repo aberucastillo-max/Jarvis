@@ -143,7 +143,7 @@ fun FavoritesView(vm: ExplorerTab, modifier: Modifier = Modifier) {
             items(s.favorites, key = { it }) { path -> FavoriteRow(vm, path) }
             item {
                 Text(
-                    "Arrastra más elementos aquí para añadirlos.",
+                    "Suelta elementos sobre una carpeta favorita para moverlos/copiarlos allí, o en el espacio libre para añadirlos a Favoritos.",
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth().padding(12.dp), textAlign = TextAlign.Center,
                 )
@@ -161,6 +161,20 @@ private fun FavoriteRow(vm: ExplorerTab, path: String) {
     val isDir = remember(path, s.freeSpaceTick) { f.isDirectory }
     val cat = FileTypes.category(if (isDir) "" else f.extension.lowercase(), isDir)
     var menu by remember { mutableStateOf(false) }
+    var dropHover by remember { mutableStateOf(false) }
+    val rowTarget = remember(path) {
+        object : DragAndDropTarget {
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                dropHover = false
+                val payload = event.toAndroidDragEvent().localState as? DragPayload ?: return false
+                vm.dropPaths(payload.paths, f)
+                return true
+            }
+            override fun onEntered(event: DragAndDropEvent) { dropHover = true }
+            override fun onExited(event: DragAndDropEvent) { dropHover = false }
+            override fun onEnded(event: DragAndDropEvent) { dropHover = false }
+        }
+    }
     fun open() {
         if (!exists) s.message = "«${f.name}» ya no existe"
         else if (isDir) vm.navigate(f)
@@ -172,7 +186,11 @@ private fun FavoriteRow(vm: ExplorerTab, path: String) {
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(if (vm.currentDir?.path == path) selectionBg else Color.Transparent)
+                .background(if (dropHover) focusBg else if (vm.currentDir?.path == path) selectionBg else Color.Transparent)
+                .then(
+                    if (isDir && exists) Modifier.dragAndDropTarget(shouldStartDragAndDrop = { true }, target = rowTarget)
+                    else Modifier
+                )
                 .pointerInput(path) {
                     // Clic derecho del ratón: menú
                     awaitPointerEventScope {

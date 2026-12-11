@@ -16,13 +16,20 @@ android {
         versionName = "1.0"
     }
 
-    // Clave fija para que cada APK compilado se pueda instalar encima del anterior.
+    // La clave de firma NO está en el repositorio: GitHub Actions la descifra de los secretos
+    // SIGNING_KEYSTORE_B64 y SIGNING_PASSWORD. Sin ellos se usa una clave temporal de depuración.
+    val ksPath = System.getenv("SIGNING_KEYSTORE_PATH")
+    val ksPass = System.getenv("SIGNING_PASSWORD")
+    val hasReleaseKey = !ksPath.isNullOrBlank() && !ksPass.isNullOrBlank() && file(ksPath).exists()
     signingConfigs {
-        create("shared") {
-            storeFile = file("explorador.keystore")
-            storePassword = "android"
-            keyAlias = "explorador"
-            keyPassword = "android"
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(ksPath!!)
+                storeType = "pkcs12"
+                storePassword = ksPass
+                keyAlias = "explorador"
+                keyPassword = ksPass
+            }
         }
     }
 
@@ -31,10 +38,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("shared")
-        }
-        debug {
-            signingConfig = signingConfigs.getByName("shared")
+            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 

@@ -26,5 +26,5 @@ GitHub Actions compila el APK en cada push (workflow «Explorador Android (APK)�
 Localmente: abrir `explorador_android/` en Android Studio, o `./gradlew assembleRelease`.
 
 Al abrirla por primera vez pide «Acceso a todos los archivos» (necesario para un explorador completo).
-El keystore `app/explorador.keystore` es solo para firmar compilaciones personales
-(permite instalar actualizaciones encima sin desinstalar).
+La clave de firma no está en el repositorio: GitHub Actions la toma de los secretos
+`SIGNING_KEYSTORE_B64` y `SIGNING_PASSWORD` (Settings → Secrets and variables → Actions).
