@@ -254,6 +254,7 @@ private fun CloudRow(vm: ExplorerTab, root: CloudRoot, onPicked: () -> Unit) {
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem(text = { Text("Abrir") }, onClick = { menu = false; vm.s.openCloud(root); onPicked() })
             DropdownMenuItem(text = { Text("Quitar de la lista (revoca el acceso)") }, onClick = { menu = false; vm.s.removeCloud(root) })
+            DropdownMenuItem(text = { Text("Renovar clave de cifrado") }, onClick = { menu = false; vm.s.rotateVaultKey() })
         }
     }
 }
@@ -271,5 +272,12 @@ private fun CloudAddRow(vm: ExplorerTab) {
             fontSize = 13.sp, color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clip(RoundedCornerShape(5.dp)).clickable { vm.s.requestCloudFiles() }.padding(vertical = 6.dp),
         )
+        if (vm.clouds.isNotEmpty()) {
+            Text(
+                "🔒 Cifrado AES-256-GCM · clave maestra en ${vm.s.vaultLevel}",
+                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
     }
 }

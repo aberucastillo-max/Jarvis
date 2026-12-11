@@ -32,6 +32,7 @@ import com.jarvis.explorador.data.Grouping
 import com.jarvis.explorador.data.ItemGroup
 import com.jarvis.explorador.data.NaturalOrder
 import com.jarvis.explorador.data.QuickPlace
+import com.jarvis.explorador.data.SecureVault
 import com.jarvis.explorador.data.SortField
 import com.jarvis.explorador.data.Sorting
 import com.jarvis.explorador.data.StorageRoot
@@ -222,15 +223,36 @@ class Shared(val app: Application, val scope: CoroutineScope) {
     }
 
     // ---- Nube (Google Drive, OneDrive…) vía selector de Android: sin permiso de Internet ----
-    var clouds by mutableStateOf(
-        prefs.getString("clouds", "")!!.split('\n').filter { it.contains('|') }
-            .map { CloudRoot(it.substringBefore('|'), it.substringAfter('|')) }
-    ); private set
+    // La lista de nubes conectadas se guarda cifrada en la bóveda (cifrado de sobre, clave en hardware).
+    var clouds by mutableStateOf(loadClouds()); private set
+    val vaultLevel: String by lazy { SecureVault.securityLevel() }
+
+    private fun parseClouds(text: String) = text.split('\n').filter { it.contains('|') }
+        .map { CloudRoot(it.substringBefore('|'), it.substringAfter('|')) }
+
+    private fun loadClouds(): List<CloudRoot> {
+        val sealed = runCatching { SecureVault.get(app, "clouds") }.getOrNull()
+        if (sealed != null) return parseClouds(sealed)
+        // Migración desde la versión anterior (texto plano) → bóveda, y borrar el texto plano.
+        val legacy = prefs.getString("clouds", null) ?: return emptyList()
+        runCatching { SecureVault.put(app, "clouds", legacy) }.onSuccess { prefs.edit().remove("clouds").apply() }
+        return parseClouds(legacy)
+    }
+
+    fun rotateVaultKey() {
+        scope.launch {
+            val n = withContext(Dispatchers.IO) { runCatching { SecureVault.rotate(app) } }
+            message = n.fold({ "Clave de cifrado renovada ($it secreto(s) recifrados)" }, { "No se pudo renovar la clave: ${it.message}" })
+        }
+    }
     var requestCloudFolder: () -> Unit = {}
     var requestCloudFiles: () -> Unit = {}
     var openCloud: (CloudRoot) -> Unit = {}
 
-    private fun saveClouds() = save { putString("clouds", clouds.joinToString("\n") { "${it.label.replace("|", " ")}|${it.uri}" }) }
+    private fun saveClouds() {
+        val text = clouds.joinToString("\n") { "${it.label.replace("|", " ").replace("\n", " ")}|${it.uri}" }
+        runCatching { SecureVault.put(app, "clouds", text) }.onFailure { message = "No se pudo cifrar la lista de nubes: ${it.message}" }
+    }
 
     fun addCloud(r: CloudRoot) {
         if (clouds.none { it.uri == r.uri }) { clouds = clouds + r; saveClouds() }

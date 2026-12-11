@@ -58,6 +58,28 @@ archivos = máximo riesgo de robo de información.**
 - Repositorio público: no subir datos reales de clientes (revisar `plantilla_oportunidades.xlsx`)
   o hacer el repositorio privado.
 
+## 2b. Bóveda de secretos (cifrado de sobre, modelo AWS KMS) — implementado
+`data/SecureVault.kt`:
+- **Clave maestra** AES-256 creada dentro del **Android Keystore**: StrongBox si el equipo tiene chip de
+  seguridad, si no el entorno seguro **TEE**. No exportable y utilizable solo con el dispositivo
+  desbloqueado (`setUnlockedDeviceRequired`). Equivale a la CMK de KMS (que vive en un HSM).
+- **Clave de datos** aleatoria AES-256 **por cada secreto** (como un *data key* de KMS), cifrado
+  **AES-256-GCM** autenticado con AAD = nombre del secreto (detecta manipulación o intercambio).
+- La clave de datos se guarda **envuelta** con la clave maestra y en claro solo existe un instante
+  en memoria (se sobrescribe con ceros).
+- **Rotación** de la clave maestra («Renovar clave de cifrado» en la sección Nube): recifra todo.
+- Hoy guarda la lista de nubes conectadas (migrada desde texto plano y borrado el original).
+  **Todo token OAuth futuro debe guardarse aquí**, nunca en SharedPreferences en claro.
+- Las contraseñas y tokens de Drive/OneDrive/Dropbox **no pasan por el Explorador**: los custodian
+  sus apps oficiales (acceso vía selector de Android).
+- Diferencia honesta con AWS: el Keystore/TEE no tiene certificación FIPS 140-2 nivel 3 como los HSM
+  de KMS, pero el principio es el mismo: la clave maestra nunca sale del hardware seguro.
+
+## 2c. Secretos de compilación (GitHub)
+- La clave de firma se guarda en **GitHub Secrets** (cifrados con *sealed box* de libsodium y solo
+  descifrados en el ejecutor). Recomendado: un *Environment* «release» con aprobación obligatoria
+  y los secretos dentro de ese entorno, para que ningún cambio pueda firmar sin tu visto bueno.
+
 ## 3. Comprobación automática (CI)
 En cada compilación se listan los permisos finales del APK y los componentes exportados.
 - Si aparece `android.permission.INTERNET` y **no** está activa la configuración de red segura
