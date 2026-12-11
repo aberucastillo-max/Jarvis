@@ -17,7 +17,7 @@ android {
     }
 
     // La clave de firma NO está en el repositorio: GitHub Actions la descifra de los secretos
-    // SIGNING_KEYSTORE_B64 y SIGNING_PASSWORD. Sin ellos se usa una clave temporal de depuración.
+    // SIGNING_KEYSTORE_B64 y SIGNING_PASSWORD. Sin ellos se genera el APK sin firmar.
     val ksPath = System.getenv("SIGNING_KEYSTORE_PATH")
     val ksPass = System.getenv("SIGNING_PASSWORD")
     val hasReleaseKey = !ksPath.isNullOrBlank() && !ksPass.isNullOrBlank() && file(ksPath).exists()
@@ -38,7 +38,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            // Sin clave: APK sin firmar; lo firma el paso protegido «release» de GitHub tras tu aprobación.
+            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else null
         }
     }
 
