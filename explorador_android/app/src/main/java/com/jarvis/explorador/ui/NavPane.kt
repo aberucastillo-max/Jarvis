@@ -245,7 +245,7 @@ private fun CloudRow(vm: ExplorerTab, root: CloudRoot, onPicked: () -> Unit) {
         ) {
             Icon(
                 Icons.Filled.Cloud, null,
-                tint = when (name) { "Google Drive" -> Color(0xFF1E8E3E); "OneDrive" -> Color(0xFF0364B8); else -> MaterialTheme.colorScheme.primary },
+                tint = when (name) { "Google Drive" -> Color(0xFF1E8E3E); "OneDrive" -> Color(0xFF0364B8); "Dropbox" -> Color(0xFF0061FF); else -> MaterialTheme.colorScheme.primary },
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(8.dp))
@@ -262,7 +262,7 @@ private fun CloudRow(vm: ExplorerTab, root: CloudRoot, onPicked: () -> Unit) {
 private fun CloudAddRow(vm: ExplorerTab) {
     Column(Modifier.fillMaxWidth().padding(start = 30.dp, end = 8.dp, bottom = 4.dp)) {
         Text(
-            "+ Añadir carpeta de Drive / OneDrive…",
+            "+ Añadir carpeta de Drive / OneDrive / Dropbox…",
             fontSize = 13.sp, color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clip(RoundedCornerShape(5.dp)).clickable { vm.s.requestCloudFolder() }.padding(vertical = 6.dp),
         )
